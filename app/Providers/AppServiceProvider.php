@@ -32,7 +32,8 @@ class AppServiceProvider extends ServiceProvider
 
         RateLimiter::for('device-readings', function (Request $request) {
             $device = $request->attributes->get('device');
-            return Limit::perMinute(30)->by($device?->id ?: $request->ip());
+            // Live reports every two seconds plus queued retries and heartbeats.
+            return Limit::perMinute(120)->by($device?->id ?: $request->ip());
         });
 
         // @dt($utcDateTime)  -> Philippine local time;  @d($dateColumn) -> plain date

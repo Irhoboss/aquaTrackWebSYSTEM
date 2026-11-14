@@ -31,7 +31,7 @@ Tokens are created in **Settings → ESP32 devices** (or by the seeder). Only a 
 | 401 | missing / invalid / revoked token |
 | 403 | token does not belong to `device_id` |
 | 422 | validation failed (`errors` object) |
-| 429 | rate limit (30 requests/min per device) |
+| 429 | rate limit (120 requests/min per device) |
 | 500 | server error (details only in `storage/logs`) |
 
 ```bash

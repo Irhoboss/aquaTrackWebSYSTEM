@@ -25,27 +25,38 @@ class MonitoringController extends Controller
 
         $valid = Reading::where('measured_at', '>=', $since)->whereIn('status', ['low', 'normal', 'high']);
         $agg = (clone $valid)->selectRaw('min(ph_value) as mn, max(ph_value) as mx, avg(ph_value) as av, count(*) as c')->first();
-        $points = (clone $valid)->orderBy('measured_at')->get(['measured_at', 'ph_value']);
-        if ($points->count() > 300) {
-            $step = (int) ceil($points->count() / 300);
-            $points = $points->values()->filter(fn ($p, $i) => $i % $step === 0)->values();
-        }
+        // Sample in SQL so live polling does not load a month of two-second reports into PHP.
+        $step = max(1, (int) ceil($agg->c / 300));
+        $lastValidId = (clone $valid)->latest('measured_at')->value('id');
+        $points = (clone $valid)
+            ->when($step > 1, fn ($q) => $q->where(fn ($sample) => $sample
+                ->whereRaw('id % ? = 0', [$step])->orWhere('id', $lastValidId)))
+            ->orderByDesc('measured_at')->limit(301)->get(['measured_at', 'ph_value'])->reverse()->values();
         $latest = Reading::with('device')->latest('measured_at')->first();
 
         return response()->json([
-            'latest' => $latest ? DashboardService::readingRow($latest) + ['temperature' => $latest->temperature, 'voltage' => $latest->raw_voltage_mv] : null,
+            'latest' => $latest ? $this->liveRow($latest) + ['temperature' => $latest->temperature] : null,
             'stats' => ['min' => $agg->mn, 'max' => $agg->mx, 'avg' => $agg->av !== null ? round($agg->av, 2) : null, 'count' => (int) $agg->c],
             'chart' => [
-                'labels' => $points->map(fn ($p) => Fmt::dt($p->measured_at, $hours > 24 ? 'M d H:i' : 'H:i'))->all(),
+                'labels' => $points->map(fn ($p) => Fmt::dt($p->measured_at, $hours > 24 ? 'M d H:i' : 'H:i:s'))->all(),
                 'values' => $points->map(fn ($p) => $p->ph_value)->all(),
             ],
             'devices' => Device::orderBy('name')->get()->map(fn ($d) => [
                 'name' => $d->name, 'device_id' => $d->device_id, 'online' => $d->isOnline(), 'active' => $d->is_active,
-                'last_seen' => $d->last_seen_at ? Fmt::dt($d->last_seen_at) : 'Never',
+                'last_seen' => $d->last_seen_at ? Fmt::dt($d->last_seen_at, 'M d, Y h:i:s A') : 'Never',
             ])->all(),
-            'recent' => Reading::with('device')->latest('measured_at')->limit(10)->get()->map(fn ($r) => DashboardService::readingRow($r))->all(),
+            'recent' => Reading::with('device')->latest('measured_at')->limit(10)->get()->map(fn ($r) => $this->liveRow($r))->all(),
             'ph_min' => (float) Setting::get('ph_min'),
             'ph_max' => (float) Setting::get('ph_max'),
+        ])->header('Cache-Control', 'no-store');
+    }
+
+    private function liveRow(Reading $reading): array
+    {
+        return array_replace(DashboardService::readingRow($reading), [
+            'at' => Fmt::dt($reading->measured_at, 'M d, Y h:i:s A'),
+            'measured_at' => $reading->measured_at->toIso8601String(),
+            'voltage' => $reading->raw_voltage_mv,
         ]);
     }
 

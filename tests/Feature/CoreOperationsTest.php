@@ -188,6 +188,67 @@ class CoreOperationsTest extends TestCase
         $this->actingAs($admin)->get('/monitoring/live')->assertOk();
     }
 
+    public function test_esp_firmware_fault_payload_is_stored_without_a_safe_ph_value(): void
+    {
+        $device = Device::create(['device_id' => 'ESP-FAULT', 'name' => 'Uncalibrated ESP']);
+        $headers = ['Authorization' => 'Bearer '.$device->issueToken()];
+        $payload = [
+            'device_id' => 'ESP-FAULT', 'ph_value' => null, 'temperature' => null,
+            'raw_voltage_mv' => 2500, 'sensor_status' => 'error', 'firmware' => '1.1.0',
+        ];
+
+        $this->postJson('/api/v1/readings', array_replace($payload, ['device_id' => 'OTHER-ESP']), $headers)
+            ->assertForbidden();
+        $this->assertDatabaseCount('readings', 0);
+        // No NTP timestamp yet: use the backend timestamp, as the firmware does.
+        $this->postJson('/api/v1/readings', $payload, $headers)->assertCreated()
+            ->assertJsonPath('data.status', 'sensor_error')->assertJsonPath('data.ph_value', null);
+        $this->assertDatabaseHas('readings', [
+            'device_id' => $device->id, 'ph_value' => null,
+            'raw_voltage_mv' => 2500, 'sensor_status' => 'error', 'status' => 'sensor_error',
+        ]);
+        $this->assertSame('1.1.0', $device->fresh()->firmware);
+        $this->assertNotNull($device->fresh()->last_seen_at);
+
+        // A fault report must remain visible even though it cannot enter the pH chart.
+        $this->actingAs($this->makeUser('admin'))->getJson('/monitoring/live')
+            ->assertOk()
+            ->assertJsonPath('latest.ph', '—')
+            ->assertJsonPath('latest.voltage', 2500)
+            ->assertJsonPath('recent.0.voltage', 2500)
+            ->assertJsonPath('stats.count', 0)
+            ->assertJsonCount(0, 'chart.values');
+    }
+
+    public function test_live_monitoring_preserves_two_second_reports_and_bounds_chart_history(): void
+    {
+        $device = Device::create(['device_id' => 'ESP-LIVE', 'name' => 'Live sensor']);
+        $base = now()->startOfMinute()->subMinutes(20);
+        $reports = [];
+        for ($i = 0; $i < 605; $i++) {
+            $reports[] = [
+                'device_id' => $device->id, 'ph_value' => 7.12,
+                'raw_voltage_mv' => 3700 + $i % 10, 'sensor_status' => 'ok', 'status' => 'normal',
+                'measured_at' => $base->copy()->addSeconds($i * 2), 'received_at' => now(),
+            ];
+        }
+        \App\Models\Reading::insert($reports);
+        $this->actingAs($this->makeUser('admin'));
+        $response = $this->getJson('/monitoring/live?range=1h')->assertOk()
+            ->assertHeader('Cache-Control', 'no-store, private')
+            ->assertJsonPath('stats.count', 605)
+            ->assertJsonPath('latest.measured_at', $base->copy()->addSeconds(1208)->toIso8601String())
+            ->assertJsonPath('latest.voltage', 3704);
+        $points = $response->json('chart.values');
+        $this->assertLessThanOrEqual(301, count($points));
+        $this->assertGreaterThan(100, count($points));
+        $labels = $response->json('chart.labels');
+        $this->assertSame($base->copy()->addSeconds(1208)->timezone(\App\Support\Fmt::tz())->format('H:i:s'), end($labels));
+        $recent = $response->json('recent');
+        $this->assertEquals(2, \Carbon\Carbon::parse($recent[1]['measured_at'])
+            ->diffInSeconds(\Carbon\Carbon::parse($recent[0]['measured_at'])));
+    }
+
     public function test_role_boundaries_alerts_notifications_and_support_chat(): void
     {
         $admin = $this->makeUser('admin');

@@ -22,3 +22,7 @@
 Homestead.json
 Homestead.yaml
 Thumbs.db
+/firmware/.pio/
+/firmware/config.local.h
+/firmware/bridge/__pycache__/
+/.tools/

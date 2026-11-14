@@ -13,6 +13,9 @@ Po ──[ R1 = 10 kΩ ]──┬──[ R2 = 15 kΩ ]── GND
                      └── GPIO34 (ADC1_CH6)  + 100 nF to GND
 ```
 Ratio = R2 / (R1 + R2) = 0.60, so 5.0 V → 3.0 V. If you use other resistors, set `DIVIDER_RATIO` in the firmware.
+Set the ratio using `AQUATRACK_DIVIDER_RATIO` in `firmware/config.local.h`.
+
+The local USB setup is now being prepared for **two 10 kΩ resistors**: Po → first 10k → junction → second 10k → GND; GPIO34 connects to the junction. This divider has ratio **0.50** (5.0 V → 2.5 V), so its local setting is `AQUATRACK_DIVIDER_RATIO 0.50f`. Wiring must be checked before powering, and the matching firmware must be uploaded before interpreting module millivolts/calibrating.
 If you have measured that your `Po` never exceeds 3.0 V you may use ratio 1.0, but still add the 100 nF capacitor.
 
 ## Wiring
@@ -39,3 +42,15 @@ The firmware converts `mV → pH` with a straight line through the two points, f
 * A floating or shorted BNC input on this module often reads near the pH 7 voltage, so a "disconnected probe" cannot always be detected from voltage alone. The firmware flags saturated voltages and unstable (noisy) signals as `disconnected` / `error`. Periodic buffer checks are still required.
 * The firmware never sends a made-up value: on a fault it sends `ph_value: null` with a `sensor_status`, and the server stores it as a sensor error / invalid reading, never as "safe".
 * This is a monitoring aid, not a certified water-quality instrument.
+
+## Optional pH indicator LEDs
+
+Each LED needs its own series resistor (for example 330 ohms) and a common ESP ground. Identify and configure the actual GPIOs in ignored irmware/config.local.h: AQUATRACK_LED_GREEN_PIN, AQUATRACK_LED_YELLOW_PIN, AQUATRACK_LED_RED_PIN. Defaults are -1 (disabled until wiring is confirmed). Set AQUATRACK_LED_ACTIVE_HIGH false only for active-low wiring. Do not use GPIO34, flash pins, USB serial pins or boot strapping pins for LED outputs.
+
+Green = valid pH within the inclusive configured range; yellow = below the minimum; red = above the maximum; red blinks for missing, invalid or noisy sensor readings. Faults never light green. The initial local thresholds are 6.5 and 8.5; use AQUATRACK_PH_MIN / AQUATRACK_PH_MAX to match the web settings and re-upload after threshold changes. LEDs use the same smoothed pH as the report, updated every ten seconds; fault blinking is non-blocking. These indicators do not establish water potability or calibration accuracy.
+
+LED troubleshooting: at boot the configured outputs turn on in order green, yellow, red for 1.5 seconds each, before normal pH indication starts. If an LED fails this test, inspect its configured GPIO, series resistor, polarity and return connection with USB power disconnected. GPIO HIGH/LOW in software does not verify current through a physical LED.
+
+## Optional three-point calibration
+
+Set AQUATRACK_CAL_THREE_POINT true only after measuring all three buffers. A is the middle reference (6.86), B the acidic reference (4.01), C the alkaline reference (9.18). CAL_PH_C and CAL_MV_C specify the third point. Conversion uses a continuous linear segment on each side of A; nonfinite, duplicate-voltage and non-monotonic references are rejected. Without this flag, existing two-point configurations remain supported. Measurements repeated in calibration buffers check repeatability, not independent accuracy across other liquids.

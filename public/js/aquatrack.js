@@ -121,17 +121,20 @@
 
   // Poll without overlapping requests.
   window.AQ = {
-    poll(url, handler, ms) {
+    poll(url, handler, ms, onError = () => {}) {
       let busy = false;
       const run = async () => {
         if (busy || document.hidden) return;
         busy = true;
+        const controller = new AbortController();
+        const timeout = setTimeout(() => controller.abort(), 8000);
         try {
-          const r = await fetch(typeof url === 'function' ? url() : url, { headers: { 'Accept': 'application/json', 'X-Requested-With': 'XMLHttpRequest' }, credentials: 'same-origin' });
+          const r = await fetch(typeof url === 'function' ? url() : url, { headers: { 'Accept': 'application/json', 'X-Requested-With': 'XMLHttpRequest' }, credentials: 'same-origin', cache: 'no-store', signal: controller.signal });
           if (r.status === 401 || r.status === 419) { location.reload(); return; }
-          if (r.ok) handler(await r.json());
-        } catch (err) { /* network hiccup: try again next tick */ }
-        finally { busy = false; }
+          if (!r.ok) throw new Error('Live request failed');
+          handler(await r.json());
+        } catch (err) { onError(err); }
+        finally { clearTimeout(timeout); busy = false; }
       };
       run();
       return setInterval(run, ms);
@@ -139,19 +142,20 @@
     lineChart(canvas, cfg) {
       return new Chart(canvas, {
         type: 'line',
-        data: { labels: [], datasets: [{ label: 'pH', data: [], borderColor: '#14998b', backgroundColor: 'rgba(43,196,180,.15)', fill: true, tension: .35, pointRadius: 0, borderWidth: 2.5 }] },
+        data: { labels: [], datasets: [{ label: 'pH', data: [], borderColor: '#14998b', backgroundColor: 'rgba(43,196,180,.15)', fill: true, tension: .35, pointRadius: 0, pointHoverRadius: 4, pointHitRadius: 8, borderWidth: 2.5 }] },
         options: { responsive: true, maintainAspectRatio: false, animation: { duration: 650, easing: 'easeOutQuart' }, interaction: { mode: 'index', intersect: false },
           scales: { y: { suggestedMin: 5, suggestedMax: 10, grid: { color: 'rgba(20,50,58,.06)' } }, x: { grid: { display: false }, ticks: { maxTicksLimit: 8 } } },
-          plugins: { legend: { display: false } } },
+          plugins: { legend: { display: false }, tooltip: { filter: item => item.datasetIndex === 0 } } },
       });
     },
     setChart(chart, labels, values, min, max) {
       chart.data.labels = labels; chart.data.datasets[0].data = values;
       if (min !== undefined) {
-        chart.data.datasets[1] = { label: 'Min', data: labels.map(() => min), borderColor: 'rgba(217,138,18,.6)', borderDash: [6, 6], pointRadius: 0, borderWidth: 1.5, fill: false };
-        chart.data.datasets[2] = { label: 'Max', data: labels.map(() => max), borderColor: 'rgba(214,69,69,.6)', borderDash: [6, 6], pointRadius: 0, borderWidth: 1.5, fill: false };
+        chart.data.datasets[1] = { label: 'Lower limit', data: labels.map(() => min), borderColor: 'rgba(190,139,40,.55)', borderDash: [5, 5], pointRadius: 0, pointHoverRadius: 0, pointHitRadius: 0, borderWidth: 1, tension: 0, fill: false };
+        chart.data.datasets[2] = { label: 'Upper limit', data: labels.map(() => max), borderColor: 'rgba(196,91,91,.55)', borderDash: [5, 5], pointRadius: 0, pointHoverRadius: 0, pointHitRadius: 0, borderWidth: 1, tension: 0, fill: false };
       }
-      chart.update('active');
+      // 'active' renders every sample in its hover style, creating rows of circles.
+      chart.update('none');
     },
   };
 

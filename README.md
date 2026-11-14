@@ -60,10 +60,13 @@ Permissions live in **one file**: `config/permissions.php` (role → abilities).
 | Users, settings, devices, negative-stock exception | yes | no | no | no |
 
 ## 4. Connect the ESP32
+The configured local setup now uses **USB serial on COM5**, with a PC bridge forwarding real sensor reports to the existing Laravel API. It does not require changes to the PLDT Wi-Fi or laptop hotspot. Start/restart instructions: `docs/USB_BRIDGE.md`.
+
+For an optional direct Wi-Fi setup:
 1. Read `docs/HARDWARE.md` (voltage divider is required: the module can output up to 5 V, the ESP32 ADC takes 3.3 V max).
-2. Open `firmware/aquatrack_esp32.ino` in Arduino IDE (ESP32 board package). Set Wi-Fi, `API_URL` (your PC's LAN IP), `DEVICE_TOKEN`.
-3. Calibrate with buffers and enter `CAL_MV_A` / `CAL_MV_B`.
-4. Upload. Readings appear within a minute on **pH monitoring**. API reference: `docs/API.md`.
+2. Follow `docs/PLATFORMIO.md` to open the `firmware` folder in PlatformIO and configure `firmware/config.local.h` with Wi-Fi, your PC's LAN API URL, and the device ID/token from Settings.
+3. Calibrate with buffers, enter the measured calibration values, and set `AQUATRACK_CALIBRATED` to `true`. Before calibration, firmware sends raw voltage and a sensor error with null pH.
+4. Build and upload, then check Serial Monitor for HTTP 201. Readings appear within a minute on **pH monitoring**. API reference: `docs/API.md`. The Arduino IDE entry point uses the same firmware.
 
 ## 5. How the main rules work
 * **pH status** from thresholds in *Settings* (defaults 6.5–8.5 are placeholders, **not official standards**). Missing/impossible values become *Invalid reading*; sensor faults become *Sensor error* — never "safe".
