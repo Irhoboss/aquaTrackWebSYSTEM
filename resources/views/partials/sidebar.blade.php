@@ -31,7 +31,7 @@
   if (auth()->user()->role === 'driver') {
     $groups = ['Driver' => [
       ['driver.dashboard', 'bi-speedometer2', 'Delivery home', 'driver.access', 'driver.dashboard'],
-      ['driver.scan', 'bi-qr-code-scan', 'Scan QR code', 'driver.access', 'driver.scan'],
+      ['driver.scan', 'bi-truck', 'Deliveries', 'driver.access', 'driver.scan'],
     ]];
   } else {
     $groups['Operations'][] = ['operations.orders.index', 'bi-receipt', 'Orders', 'orders.manage', 'operations.orders.*'];

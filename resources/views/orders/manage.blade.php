@@ -16,7 +16,6 @@
               <label class="visually-hidden" for="order-next-{{ $order->id }}">Next status for {{ $order->order_number }}</label><select class="form-select form-select-sm" id="order-next-{{ $order->id }}" name="status" required><option value="">Update status…</option>@foreach($nextStatuses as $status)<option value="{{ $status }}">{{ str($status)->replace('_',' ')->title() }}</option>@endforeach</select><button class="btn btn-primary btn-sm" type="submit">Save</button>
             </form>
           @endif
-          @if($order->status === 'out_for_delivery')<div class="orders-driver-code"><div class="order-driver-qr"><div class="manage-order-qr" data-order-code="AQ|ORDER|{{ $order->delivery_token }}"></div><span>Driver scan</span></div></div>@endif
         </article>
       @endforeach
     </div>
@@ -24,4 +23,3 @@
   @endif
 </section>
 @endsection
-@push('scripts')<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script><script nonce="{{ request()->attributes->get('csp_nonce') }}">document.querySelectorAll('.manage-order-qr').forEach(el=>{if(window.QRCode)new QRCode(el,{text:el.dataset.orderCode,width:104,height:104,colorDark:'#14323a',colorLight:'#ffffff',correctLevel:QRCode.CorrectLevel.M})});</script>@endpush

@@ -48,7 +48,7 @@
           <div class="landing-orbit orbit-a"></div><div class="landing-orbit orbit-b"></div>
           <div class="landing-glass landing-water-card">
             <div class="landing-water-top"><span><i class="bi bi-droplet-fill"></i> AQUATRACK WATER</span><span class="landing-live"><i></i> STATION MONITORING</span></div>
-            <div class="landing-bottle-scene"><div class="landing-bottle-cap"></div><div class="landing-bottle"><i class="bi bi-droplet-half"></i><b>{{ $brand['name'] ?? 'AquaTrack' }}</b><small>REFILL WATER</small><span>ORDER · TRACK · REFILL</span></div><div class="landing-water-ripple ripple-one"></div><div class="landing-water-ripple ripple-two"></div></div>
+            <div class="landing-bottle-scene"><div class="landing-bottle-cap"></div><div class="landing-bottle"><span class="landing-bottle-water"></span><i class="bi bi-droplet-half"></i><b>{{ $brand['name'] ?? 'AquaTrack' }}</b><small>REFILL WATER</small><span>ORDER · TRACK · REFILL</span></div><div class="landing-water-ripple ripple-one"></div><div class="landing-water-ripple ripple-two"></div></div>
             <div class="landing-water-foot"><span><i class="bi bi-check-circle-fill"></i> Your water, on your schedule</span><i class="bi bi-arrow-up-right-circle"></i></div>
           </div>
           <div class="landing-float landing-float-quality"><span class="landing-float-icon"><i class="bi bi-activity"></i></span><span><b>Quality insights</b><small>Clear, useful readings</small></span></div>

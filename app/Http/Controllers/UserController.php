@@ -31,7 +31,7 @@ class UserController extends Controller
             'username' => 'required|alpha_dash|max:40|unique:users,username',
             'email' => 'required|email|max:255|unique:users,email',
             'phone' => ['nullable', 'regex:/^[0-9+()\-\s]{7,20}$/'],
-            'role' => ['required', Rule::in(array_keys(User::ROLES))],
+            'role' => ['required', Rule::in(['staff', 'driver'])],
         ]);
         $temp = Str::password(12, symbols: false);
         $user = User::create($data + ['password' => $temp, 'is_active' => true, 'must_change_password' => true]);

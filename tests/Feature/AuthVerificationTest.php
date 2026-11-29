@@ -15,7 +15,7 @@ class AuthVerificationTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_registration_requires_email_otp_and_leaves_the_account_pending_admin_approval(): void
+    public function test_registration_requires_email_otp_and_activates_the_customer_account(): void
     {
         Mail::fake();
         $registration = [
@@ -25,9 +25,7 @@ class AuthVerificationTest extends TestCase
             'phone' => '09171234567',
             'password' => 'BuyerPass2026!',
             'password_confirmation' => 'BuyerPass2026!',
-            'terms_accepted' => '1',
-            'privacy_acknowledged' => '1',
-            'age_confirmed' => '1',
+            'legal_accepted' => '1',
         ];
 
         $this->post(route('register.store'), $registration)
@@ -44,7 +42,7 @@ class AuthVerificationTest extends TestCase
             ->assertSessionHas('status');
 
         $user = User::where('email', $registration['email'])->firstOrFail();
-        $this->assertFalse($user->is_active);
+        $this->assertTrue($user->is_active);
         $this->assertNotNull($user->email_verified_at);
         $this->assertNotNull($user->terms_accepted_at);
         $this->assertNotNull($user->privacy_acknowledged_at);
@@ -52,7 +50,7 @@ class AuthVerificationTest extends TestCase
         $this->assertTrue(Hash::check($registration['password'], $user->password));
     }
 
-    public function test_registration_requires_terms_privacy_and_age_acknowledgements(): void
+    public function test_registration_requires_one_legal_acknowledgement(): void
     {
         Mail::fake();
 
@@ -62,7 +60,7 @@ class AuthVerificationTest extends TestCase
             'email' => 'consent@example.test',
             'password' => 'ConsentPass2026!',
             'password_confirmation' => 'ConsentPass2026!',
-        ])->assertSessionHasErrors(['terms_accepted', 'privacy_acknowledged', 'age_confirmed']);
+        ])->assertSessionHasErrors('legal_accepted');
 
         Mail::assertNothingSent();
     }

@@ -710,3 +710,45 @@ body { max-width:100%; overflow-x:hidden; }
 }
 @media(max-width:991.98px) { .driver-scan-layout { grid-template-columns:minmax(0,1fr); }.driver-scan-card { position:static; }.orders-manage-row { grid-template-columns:minmax(0,1fr) auto; }.orders-manage-info { grid-column:1/-1; }.orders-manage-actions { grid-column:1/2; }.orders-driver-code { grid-column:2/3; grid-row:2; } }
 @media(max-width:575.98px) { .driver-welcome { align-items:stretch; }.driver-welcome .btn { width:100%; }.orders-manage-row { gap:10px; }.orders-manage-actions { grid-column:1/-1; }.orders-manage-actions .btn { flex:0 0 auto; }.orders-driver-code { grid-column:1/-1; grid-row:auto; justify-self:start; }.order-driver-qr { flex-direction:column; text-align:center; }.order-driver-qr>div { min-width:132px; min-height:132px; }.driver-scan-placeholder { min-height:220px; } }
+
+/* Interaction polish, transparent depth, and responsive verification controls. */
+:root { --bs-link-color: var(--at-teal-dark); --bs-link-hover-color: #07534d; }
+a:not(.btn):not(.at-nav a):not(.landing-brand):not(.at-brand) { text-decoration-color: color-mix(in srgb, var(--at-teal-dark) 48%, transparent); text-underline-offset: .16em; }
+[data-theme="dark"] a:not(.btn):not(.at-nav a):not(.landing-brand):not(.at-brand) { color: #8de8de; text-decoration-color: rgba(141,232,222,.6); }
+.theme-toggle { width:38px; height:38px; display:inline-grid; place-items:center; padding:0; border-radius:50%; }
+.at-card,.at-sidebar,.at-topbar,.at-bottom,.login-form-card,.dropdown-menu,.modal-content { background-color:color-mix(in srgb, var(--at-glass) 84%, transparent); border-color:color-mix(in srgb, var(--at-border) 88%, white); box-shadow:var(--at-shadow),inset 0 1px 0 rgba(255,255,255,.5); }
+.at-card,.at-tile,.at-qa,.btn,.form-control,.form-select,.dropdown-menu,.auth-mode-tabs a,.driver-list-row { transition:transform .2s ease, box-shadow .2s ease, background-color .2s ease, border-color .2s ease, color .2s ease; }
+.btn:active,.at-qa:active,.driver-list-row:active { transform:scale(.98); }
+.dropdown-menu { transform-origin:top right; animation:account-menu-in .18s ease-out both; }
+@keyframes account-menu-in { from { opacity:0; transform:translateY(-6px) scale(.97); } to { opacity:1; transform:translateY(0) scale(1); } }
+.at-avatar { box-shadow:0 0 0 2px rgba(255,255,255,.56),0 7px 18px rgba(20,91,91,.14); transition:transform .22s ease,box-shadow .22s ease; }
+.dropdown-toggle:hover .at-avatar,.at-avatar:hover { transform:translateY(-2px) scale(1.04); box-shadow:0 0 0 3px var(--at-teal-soft),0 10px 20px rgba(20,91,91,.2); }
+.at-bell.has-unread > i { animation:bell-idle 2.8s ease-in-out infinite; transform-origin:top center; }
+.at-bell.notification-arrived > i { animation:bell-ring .65s ease-in-out 2; }
+@keyframes bell-idle { 0%,82%,100% { transform:rotate(0); } 86% { transform:rotate(8deg); } 90% { transform:rotate(-7deg); } 94% { transform:rotate(4deg); } }
+@keyframes bell-ring { 0%,100% { transform:rotate(0); } 20%,60% { transform:rotate(14deg); } 40%,80% { transform:rotate(-14deg); } }
+.otp-boxes { display:grid; grid-template-columns:repeat(6, minmax(0, 1fr)); gap:.55rem; max-width:360px; }
+.otp-box { width:100%; aspect-ratio:1; min-height:44px; border:1px solid var(--at-border); border-radius:14px; color:var(--at-ink); background:var(--at-field); box-shadow:inset 0 1px 0 rgba(255,255,255,.25); font-size:1.25rem; font-weight:800; text-align:center; outline:none; }
+.otp-box:focus { border-color:var(--at-teal); box-shadow:0 0 0 .22rem rgba(43,196,180,.2); }
+.legal-agreement { padding:.78rem .85rem; border:1px solid var(--at-line); border-radius:14px; background:color-mix(in srgb, var(--at-tile) 68%, transparent); line-height:1.5; }
+.profile-photo-control { display:grid; grid-template-columns:auto minmax(0,1fr); align-items:center; gap:1rem; padding:.85rem; border:1px dashed color-mix(in srgb, var(--at-teal-dark) 34%, transparent); border-radius:18px; background:color-mix(in srgb, var(--at-tile) 65%, transparent); }
+.profile-photo-control .at-avatar { margin:0!important; }
+.profile-photo-control input { min-width:0; }
+.order-progress { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:.35rem; margin:1.25rem 0; }
+.order-progress-step { position:relative; display:grid; gap:.25rem; color:var(--at-muted); font-size:.7rem; font-weight:700; text-align:center; }
+.order-progress-step::before { content:""; justify-self:center; width:12px; height:12px; border:3px solid var(--at-border); border-radius:50%; background:var(--at-glass-strong); z-index:1; }
+.order-progress-step:not(:last-child)::after { position:absolute; top:5px; left:55%; width:90%; height:3px; content:""; background:var(--at-line); }
+.order-progress-step.is-complete,.order-progress-step.is-current { color:var(--at-teal-dark); }
+.order-progress-step.is-complete::before,.order-progress-step.is-current::before { border-color:var(--at-teal-dark); background:var(--at-teal); box-shadow:0 0 0 4px var(--at-teal-soft); }
+.order-progress-step.is-complete::after { background:var(--at-teal); }
+.landing-bottle { overflow:hidden; }
+.landing-bottle-water { position:absolute; z-index:0; right:4px; bottom:4px; left:4px; height:56%; border-radius:0 0 25px 25px; background:linear-gradient(180deg,rgba(79,212,239,.72),rgba(17,142,205,.65)); box-shadow:inset 0 12px 22px rgba(255,255,255,.24); animation:bottle-fill 5s ease-in-out infinite alternate; }
+.landing-bottle-water::before { position:absolute; top:-8px; left:-8%; width:116%; height:17px; content:""; border-radius:50%; background:rgba(193,249,255,.76); animation:water-wave 2.4s ease-in-out infinite alternate; }
+.landing-bottle>*:not(.landing-bottle-water) { position:relative; z-index:1; }
+@keyframes bottle-fill { from { height:48%; } to { height:68%; } }
+@keyframes water-wave { from { transform:translateX(-5%) rotate(-1deg); } to { transform:translateX(5%) rotate(1deg); } }
+@media(max-width:575.98px) { .otp-boxes { gap:.35rem; }.order-progress-step { font-size:.61rem; }.profile-photo-control { grid-template-columns:1fr; justify-items:center; text-align:center; } }
+@media(prefers-reduced-motion:reduce) { .at-bell.has-unread > i,.at-bell.notification-arrived > i,.landing-bottle-water,.landing-bottle-water::before,.dropdown-menu { animation:none; } .at-card,.at-tile,.at-qa,.btn,.form-control,.form-select,.dropdown-menu,.auth-mode-tabs a,.driver-list-row,.at-avatar { transition:none; } }
+
+/* Keep the sign-in visual calm and separate from the form card. */
+.login-art-card { transform:none; }

@@ -29,7 +29,7 @@
         <div class="login-features"><span><i class="bi bi-broadcast-pin"></i> Live monitoring</span><span><i class="bi bi-shield-lock"></i> Secure access</span><span><i class="bi bi-box-seam"></i> Station ready</span></div>
       </section>
       <section class="login-panel{{ request()->routeIs('register') ? ' login-panel-register' : '' }}" data-auth-panel-container>
-        <button class="btn btn-soft theme-toggle auth-theme-toggle" type="button" data-theme-toggle aria-label="Switch color theme"><i class="bi bi-moon-stars-fill"></i><span>Dark mode</span></button>
+        <button class="btn btn-soft theme-toggle auth-theme-toggle" type="button" data-theme-toggle aria-label="Switch to dark mode" title="Switch color theme"><i class="bi bi-moon-stars-fill"></i></button>
         <div class="login-form-card">
           @include('partials.flash')
           @yield('content')
@@ -41,7 +41,7 @@
     </main>
   @else
     <main class="auth-wrap" id="main-content" tabindex="-1">
-      <button class="btn btn-soft theme-toggle auth-theme-toggle" type="button" data-theme-toggle aria-label="Switch color theme"><i class="bi bi-moon-stars-fill"></i><span>Dark mode</span></button>
+      <button class="btn btn-soft theme-toggle auth-theme-toggle" type="button" data-theme-toggle aria-label="Switch to dark mode" title="Switch color theme"><i class="bi bi-moon-stars-fill"></i></button>
       <div class="at-card auth-card">
         <div class="auth-hero">
           @if(!empty($brand['logo']))<img src="{{ $brand['logo'] }}" alt="" style="width:84px;height:84px;object-fit:contain" class="mb-3">@else<div class="at-drop"><i class="bi bi-droplet-fill"></i></div>@endif

@@ -127,9 +127,7 @@ class AuthController extends Controller
             'email' => 'required|email|max:255|unique:users,email',
             'phone' => ['nullable', 'regex:/^[0-9+()\-\s]{7,20}$/'],
             'password' => ['required', 'confirmed', PasswordRule::min((int) Setting::get('password_min_length'))->letters()->numbers()],
-            'terms_accepted' => 'accepted',
-            'privacy_acknowledged' => 'accepted',
-            'age_confirmed' => 'accepted',
+            'legal_accepted' => 'accepted',
         ]);
         $email = Str::lower($data['email']);
         EmailOtp::issue($email, EmailOtp::REGISTRATION, null, [
@@ -138,9 +136,7 @@ class AuthController extends Controller
             'email' => $email,
             'phone' => $data['phone'] ?? null,
             'password_hash' => Hash::make($data['password']),
-            'terms_accepted' => true,
-            'privacy_acknowledged' => true,
-            'age_confirmed' => true,
+            'legal_accepted' => true,
         ]);
 
         return redirect()->route('register.verify', ['email' => $email])
@@ -170,9 +166,7 @@ class AuthController extends Controller
             'email' => 'required|email|max:255',
             'phone' => ['nullable', 'regex:/^[0-9+()\-\s]{7,20}$/'],
             'password_hash' => 'required|string|min:50',
-            'terms_accepted' => 'accepted',
-            'privacy_acknowledged' => 'accepted',
-            'age_confirmed' => 'accepted',
+            'legal_accepted' => 'accepted',
         ])->validate();
 
         if (Str::lower($registration['email']) !== $email) {
@@ -191,7 +185,7 @@ class AuthController extends Controller
             'email' => $email,
             'phone' => $registration['phone'] ?? null,
             'role' => 'customer',
-            'is_active' => false,
+            'is_active' => true,
             'password' => $registration['password_hash'],
         ]);
         $user->forceFill([
@@ -203,7 +197,7 @@ class AuthController extends Controller
         ])->save();
         $user->forceFill(['email_verified_at' => now()])->save();
         Audit::log('user.registered', $user, [], $user);
-        return redirect()->route('login')->with('status', 'Email verified. Your account is waiting for admin approval before you can sign in.');
+        return redirect()->route('login')->with('status', 'Email verified. Your customer account is ready to sign in.');
     }
 
     public function resendRegistrationVerification(Request $request)

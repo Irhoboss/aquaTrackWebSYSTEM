@@ -29,7 +29,7 @@
         <h1>@yield('title', 'Dashboard')</h1>
         @hasSection('subtitle')<div class="small text-muted d-none d-sm-block">@yield('subtitle')</div>@endif
       </div>
-      <button class="btn btn-soft theme-toggle" type="button" data-theme-toggle aria-label="Switch color theme" aria-pressed="false"><i class="bi bi-moon-stars-fill"></i><span class="d-none d-md-inline">Dark mode</span></button>
+      <button class="btn btn-soft theme-toggle" type="button" data-theme-toggle aria-label="Switch to dark mode" aria-pressed="false" title="Switch color theme"><i class="bi bi-moon-stars-fill"></i></button>
 
       @if(auth()->user()->role === 'customer')
         @php $cartCount = array_sum(session('aq_cart', [])); @endphp
@@ -87,7 +87,7 @@
 
   <nav class="at-bottom" aria-label="Quick navigation">
     @if(auth()->user()->role === 'customer')<a href="{{ route('store.index') }}" class="{{ request()->routeIs('store.*') ? 'active' : '' }}"><i class="bi bi-shop"></i>Shop</a><a href="{{ route('cart.index') }}" class="{{ request()->routeIs('cart.*', 'checkout.*') ? 'active' : '' }}"><i class="bi bi-cart3"></i>Cart</a><a href="{{ route('orders.index') }}" class="{{ request()->routeIs('orders.*') ? 'active' : '' }}"><i class="bi bi-receipt"></i>Orders</a><a href="{{ route('support-chat.index') }}" class="{{ request()->routeIs('support-chat.*') ? 'active' : '' }}"><i class="bi bi-chat-dots"></i>Chat</a>
-    @elseif(auth()->user()->role === 'driver')<a href="{{ route('driver.dashboard') }}" class="{{ request()->routeIs('driver.dashboard') ? 'active' : '' }}"><i class="bi bi-speedometer2"></i>Driver</a><a href="{{ route('driver.scan') }}" class="{{ request()->routeIs('driver.scan*') ? 'active' : '' }}"><i class="bi bi-qr-code-scan"></i>Scan</a>
+    @elseif(auth()->user()->role === 'driver')<a href="{{ route('driver.dashboard') }}" class="{{ request()->routeIs('driver.dashboard') ? 'active' : '' }}"><i class="bi bi-speedometer2"></i>Driver</a><a href="{{ route('driver.scan') }}" class="{{ request()->routeIs('driver.scan*') ? 'active' : '' }}"><i class="bi bi-truck"></i>Deliveries</a>
     @else
     @can('dashboard.view')<a href="{{ route('dashboard') }}" class="{{ request()->routeIs('dashboard') ? 'active' : '' }}"><i class="bi bi-grid-1x2"></i>Home</a>@endcan
     @can('monitoring.view')<a href="{{ route('monitoring.index') }}" class="{{ request()->routeIs('monitoring.*', 'readings.*') ? 'active' : '' }}"><i class="bi bi-droplet-half"></i>pH</a>

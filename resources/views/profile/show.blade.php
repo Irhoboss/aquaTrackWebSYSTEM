@@ -26,8 +26,8 @@
         <div class="col-md-6"><label class="form-label">Username</label><input name="username" value="{{ old('username', $user->username) }}" class="form-control" required></div>
         <div class="col-md-6"><label class="form-label">Email</label><input type="email" name="email" value="{{ old('email', $user->email) }}" class="form-control" required></div>
         <div class="col-md-6"><label class="form-label">Contact number</label><input name="phone" value="{{ old('phone', $user->phone) }}" class="form-control"></div>
-        <div class="col-12"><label class="form-label">Profile photo <span class="text-muted fw-normal">(JPG, PNG or WebP, max 2 MB)</span></label>
-          <input type="file" name="avatar" id="avatar" accept="image/png,image/jpeg,image/webp" class="form-control"></div>
+        <div class="col-12"><label class="form-label" for="avatar">Profile photo <span class="text-muted fw-normal">(JPG, PNG or WebP, max 2 MB)</span></label>
+          <div class="profile-photo-control">@if($user->avatar_url)<img id="avatarFormPreview" src="{{ $user->avatar_url }}" class="at-avatar lg" alt="Current profile photo">@else<span id="avatarFormInitials" class="at-avatar lg">{{ $user->initials }}</span><img id="avatarFormPreview" class="at-avatar lg d-none" alt="Profile photo preview">@endif<input type="file" name="avatar" id="avatar" accept="image/png,image/jpeg,image/webp" class="form-control"></div></div>
         <div class="col-12 d-flex gap-2"><button class="btn btn-primary">Save changes</button>
           @if($user->avatar)<button class="btn btn-soft" form="removeAvatar" type="submit">Remove photo</button>@endif</div>
       </form>
@@ -41,7 +41,7 @@
         <p class="small text-muted">Enter the verification code sent to {{ $user->email }} to confirm your password change.</p>
         <form method="post" action="{{ route('profile.password.otp.verify') }}" class="row g-3">
           @csrf
-          <div class="col-12"><label class="form-label" for="password_change_code">Verification code</label><input id="password_change_code" name="code" value="{{ old('code') }}" class="form-control" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6" required></div>
+          <div class="col-12"><label class="form-label" for="password_change_code">Verification code</label>@include('partials.otp-input', ['name' => 'code'])</div>
           <div class="col-12"><button class="btn btn-primary">Verify and update password</button></div>
         </form>
         <form method="post" action="{{ route('profile.password.otp.resend') }}" class="mt-2">
@@ -88,8 +88,9 @@
 document.getElementById('avatar').addEventListener('change', function () {
   const f = this.files[0]; if (!f) return;
   if (f.size > 2 * 1024 * 1024) { alert('Image must be 2 MB or smaller.'); this.value = ''; return; }
-  const img = document.getElementById('avatarPreview'); img.src = URL.createObjectURL(f); img.classList.remove('d-none');
-  const ini = document.getElementById('avatarInitials'); if (ini) ini.classList.add('d-none');
+  const url = URL.createObjectURL(f);
+  ['avatarPreview', 'avatarFormPreview'].forEach(id => { const img = document.getElementById(id); if (img) { img.src = url; img.classList.remove('d-none'); } });
+  ['avatarInitials', 'avatarFormInitials'].forEach(id => document.getElementById(id)?.classList.add('d-none'));
 });
 </script>
 @endpush

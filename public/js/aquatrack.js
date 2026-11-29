@@ -73,8 +73,8 @@
       button.setAttribute('aria-pressed', String(dark));
       const icon = button.querySelector('i');
       if (icon) icon.className = `bi ${dark ? 'bi-sun-fill' : 'bi-moon-stars-fill'}`;
-      const label = button.querySelector('span');
-      if (label) label.textContent = dark ? 'Light mode' : 'Dark mode';
+      button.setAttribute('aria-label', dark ? 'Switch to light mode' : 'Switch to dark mode');
+      button.title = dark ? 'Switch to light mode' : 'Switch to dark mode';
     });
   }
   setTheme(root.dataset.theme || 'light');
@@ -128,12 +128,40 @@
       input.type = reveal ? 'text' : 'password';
       toggle.setAttribute('aria-label', reveal ? 'Hide password' : 'Show password');
       toggle.setAttribute('aria-pressed', String(reveal));
-      setToggleIcon(reveal ? 'bi-eye-slash' : 'bi-eye');
+      setToggleIcon('bi-eye');
       input.focus({ preventScroll: true });
     });
     field.appendChild(toggle);
   });
 
+  // Six one-character OTP boxes keep verification quick on mobile and paste-friendly.
+  document.querySelectorAll('[data-otp-input]').forEach(field => {
+    const hidden = field.querySelector('input[type="hidden"]');
+    const boxes = [...field.querySelectorAll('.otp-box')];
+    if (!hidden || !boxes.length) return;
+    const sync = () => { hidden.value = boxes.map(box => box.value).join(''); };
+    boxes.forEach((box, index) => {
+      box.addEventListener('input', () => {
+        box.value = box.value.replace(/\D/g, '').slice(-1);
+        sync();
+        if (box.value && boxes[index + 1]) boxes[index + 1].focus();
+      });
+      box.addEventListener('keydown', event => {
+        if (event.key === 'Backspace' && !box.value && boxes[index - 1]) boxes[index - 1].focus();
+        if (event.key === 'ArrowLeft' && boxes[index - 1]) { event.preventDefault(); boxes[index - 1].focus(); }
+        if (event.key === 'ArrowRight' && boxes[index + 1]) { event.preventDefault(); boxes[index + 1].focus(); }
+      });
+      box.addEventListener('paste', event => {
+        const digits = (event.clipboardData?.getData('text') || '').replace(/\D/g, '').slice(0, boxes.length - index);
+        if (!digits) return;
+        event.preventDefault();
+        [...digits].forEach((digit, offset) => { boxes[index + offset].value = digit; });
+        sync();
+        (boxes[Math.min(index + digits.length, boxes.length - 1)]).focus();
+      });
+    });
+    sync();
+  });
   // Confirm destructive / important actions with a focused app modal.
   let confirmForm = null;
   let confirmSubmitter = null;
@@ -268,13 +296,22 @@
 
   const unreadBadge = document.getElementById('unreadBadge');
   if (unreadBadge) {
+    unreadBadge.dataset.count = unreadBadge.hidden ? '0' : unreadBadge.textContent.replace(/\D/g, '');
+    unreadBadge.closest('.at-bell')?.classList.toggle('has-unread', !unreadBadge.hidden);
     const refreshUnread = async () => {
       try {
         const response = await fetch(unreadBadge.dataset.summaryUrl, { headers: { 'Accept': 'application/json', 'X-Requested-With': 'XMLHttpRequest' }, credentials: 'same-origin' });
         if (!response.ok) return;
         const data = await response.json();
         unreadBadge.textContent = data.unread_count > 99 ? '99+' : data.unread_count;
+        const previous = Number(unreadBadge.dataset.count || 0);
         unreadBadge.hidden = data.unread_count < 1;
+        unreadBadge.dataset.count = String(data.unread_count);
+        unreadBadge.closest('.at-bell')?.classList.toggle('has-unread', data.unread_count > 0);
+        if (data.unread_count > previous) {
+          unreadBadge.closest('.at-bell')?.classList.remove('notification-arrived');
+          requestAnimationFrame(() => unreadBadge.closest('.at-bell')?.classList.add('notification-arrived'));
+        }
       } catch (e) { /* retry on the next interval */ }
     };
     setInterval(refreshUnread, 30000);

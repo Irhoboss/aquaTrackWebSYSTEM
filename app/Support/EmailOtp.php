@@ -76,6 +76,11 @@ class EmailOtp
                 'email' => 'Request a new verification code before trying again.',
             ]);
         }
+        if ($challenge->created_at->gt(now()->subMinute())) {
+            throw ValidationException::withMessages([
+                'email' => 'Please wait 60 seconds before requesting another verification code.',
+            ]);
+        }
 
         self::issue($email, $purpose, $userId, $challenge->payload ?? []);
     }
