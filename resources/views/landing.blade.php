@@ -12,13 +12,14 @@
   <script nonce="{{ request()->attributes->get('csp_nonce') }}">(function(){try{var t=localStorage.getItem('aq-theme');if(!t)t=matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';document.documentElement.dataset.theme=t}catch(e){}})()</script>
 </head>
 <body class="landing-page">
+  @include('partials.page-transition')
   <header class="landing-nav-wrap">
     <nav class="landing-nav" aria-label="Main navigation">
       <a class="landing-brand" href="{{ route('home') }}">
         @if(!empty($brand['logo']))<img src="{{ $brand['logo'] }}" alt="">@else<span class="at-drop"><i class="bi bi-droplet-fill"></i></span>@endif
         <span><strong>{{ $brand['name'] ?? 'AquaTrack' }}</strong><small>WATER · QUALITY · CARE</small></span>
       </a>
-      <div class="landing-links"><a href="#home">Home</a><a href="#about">About</a><a href="#products">Products</a><a href="#contact">Contact</a></div>
+      <div class="landing-links"><a href="#home">Home</a><a href="#about">About</a><a href="#how-it-works">How it works</a><a href="#water-quality">Water quality</a><a href="#products">Products</a><a href="#faq">FAQ</a></div>
       <div class="landing-nav-actions">
         <a class="btn btn-soft landing-login" href="{{ route('login') }}"><i class="bi bi-person-circle"></i><span>Sign in</span></a>
         <a class="btn btn-primary" href="{{ \App\Support\Setting::get('registration_enabled') ? route('register') : route('login') }}"><span>{{ \App\Support\Setting::get('registration_enabled') ? 'Create account' : 'Get started' }}</span><i class="bi bi-arrow-up-right"></i></a>
@@ -26,7 +27,7 @@
       <button class="btn btn-soft landing-menu-toggle" type="button" aria-label="Open navigation" aria-expanded="false" data-landing-menu-toggle><i class="bi bi-list"></i></button>
     </nav>
     <div class="landing-mobile-links" data-landing-menu>
-      <a href="#home">Home</a><a href="#about">About us</a><a href="#products">Products</a><a href="#contact">Contact</a><a href="{{ route('login') }}">My account</a>
+      <a href="#home">Home</a><a href="#about">About us</a><a href="#how-it-works">How it works</a><a href="#water-quality">Water quality</a><a href="#products">Products</a><a href="#faq">FAQ</a><a href="#contact">Contact</a><a href="{{ route('login') }}">My account</a>
     </div>
   </header>
 
@@ -48,7 +49,7 @@
           <div class="landing-orbit orbit-a"></div><div class="landing-orbit orbit-b"></div>
           <div class="landing-glass landing-water-card">
             <div class="landing-water-top"><span><i class="bi bi-droplet-fill"></i> AQUATRACK WATER</span><span class="landing-live"><i></i> STATION MONITORING</span></div>
-            <div class="landing-bottle-scene"><div class="landing-bottle-cap"></div><div class="landing-bottle"><span class="landing-bottle-water"></span><i class="bi bi-droplet-half"></i><b>{{ $brand['name'] ?? 'AquaTrack' }}</b><small>REFILL WATER</small><span>ORDER · TRACK · REFILL</span></div><div class="landing-water-ripple ripple-one"></div><div class="landing-water-ripple ripple-two"></div></div>
+            <div class="landing-bottle-scene">@include('partials.water-bottle', ['bottleClass' => 'landing-hero-bottle', 'label' => 'JAL Natural Mineral Water'])<div class="landing-water-ripple ripple-one"></div><div class="landing-water-ripple ripple-two"></div></div>
             <div class="landing-water-foot"><span><i class="bi bi-check-circle-fill"></i> Your water, on your schedule</span><i class="bi bi-arrow-up-right-circle"></i></div>
           </div>
           <div class="landing-float landing-float-quality"><span class="landing-float-icon"><i class="bi bi-activity"></i></span><span><b>Quality insights</b><small>Clear, useful readings</small></span></div>
@@ -59,9 +60,40 @@
       <a href="#about" class="landing-scroll-cue" aria-label="Scroll to learn more"><i class="bi bi-chevron-double-down"></i></a>
     </section>
 
+    <section class="landing-steps landing-section" id="how-it-works">
+      <div class="landing-section-heading"><span class="landing-eyebrow"><i class="bi bi-signpost-split"></i> SIMPLE FROM START TO REFILL</span><h2>Your water routine, in a few steps.</h2><p>One place to browse, order, and follow your delivery.</p></div>
+      <div class="landing-steps-grid">
+        <article class="landing-step landing-glass"><span class="landing-step-number">01</span><i class="bi bi-person-plus"></i><h3>Create your account</h3><p>Set up your account to access ordering and customer support.</p></article>
+        <article class="landing-step landing-glass"><span class="landing-step-number">02</span><i class="bi bi-basket2"></i><h3>Choose a refill</h3><p>Browse products that are currently listed by your local station.</p></article>
+        <article class="landing-step landing-glass"><span class="landing-step-number">03</span><i class="bi bi-truck"></i><h3>Follow your order</h3><p>Check your order status and contact the team if you need help.</p></article>
+      </div>
+    </section>
+
+    <section class="landing-monitor landing-section" id="water-quality">
+      <div class="landing-monitor-copy"><span class="landing-eyebrow"><i class="bi bi-activity"></i> STATION MONITORING</span><h2>See the latest station reading.</h2><p>Readings are shared for monitoring and operational awareness. They do not certify water as safe or potable.</p><a class="btn btn-soft" href="{{ route('login') }}">Explore monitoring <i class="bi bi-arrow-up-right"></i></a></div>
+      <div class="landing-monitor-card landing-glass">
+        <div class="landing-monitor-head"><span><i class="bi bi-droplet-half"></i> Latest pH reading</span><span class="landing-monitor-status"><i></i> {{ $latestReading ? 'Reading available' : 'Awaiting upload' }}</span></div>
+        <strong class="landing-ph-value">{{ $latestReading && $latestReading->ph_value !== null ? number_format($latestReading->ph_value, 2) : '—' }}</strong>
+        <div class="landing-ph-track" aria-hidden="true"><span @if($latestReading && $latestReading->ph_value !== null) style="--ph-position:{{ max(0,min(100,($latestReading->ph_value / 14) * 100)) }}%" @endif></span></div>
+        <div class="landing-ph-labels"><span>0</span><span>pH scale</span><span>14</span></div>
+        <div class="landing-monitor-foot"><span>Configured range: {{ number_format($phMin, 1) }}–{{ number_format($phMax, 1) }}</span><span>{{ $latestReading?->measured_at?->timezone(config('app.timezone'))->format('M j, g:i A') ?? 'No reading yet' }}</span></div>
+      </div>
+    </section>
+
+    @if($customerFeedback->isNotEmpty())
+      <section class="landing-reviews landing-section" aria-labelledby="landing-reviews-title">
+        <div class="landing-section-heading"><span class="landing-eyebrow"><i class="bi bi-chat-square-heart"></i> CUSTOMER NOTES</span><h2 id="landing-reviews-title">In our customers’ words.</h2><p>Recent feedback shared by AquaTrack customers.</p></div>
+        <div class="landing-review-grid">
+          @foreach($customerFeedback as $feedback)
+            <article class="landing-review landing-glass"><div class="landing-review-stars" aria-label="{{ $feedback->rating }} out of 5 stars">@for($star = 0; $star < $feedback->rating; $star++)<i class="bi bi-star-fill" aria-hidden="true"></i>@endfor</div><blockquote>“{{ $feedback->comment }}”</blockquote><span>{{ $feedback->name }}</span></article>
+          @endforeach
+        </div>
+      </section>
+    @endif
+
     <section class="landing-about landing-section" id="about">
       <div class="landing-about-art">
-        <div class="landing-about-ring"><div class="landing-jug"><span></span><i class="bi bi-droplet-fill"></i><b>{{ $brand['name'] ?? 'AquaTrack' }}</b><small>WATER REFILL</small></div></div>
+        <div class="landing-about-ring">@include('partials.water-bottle', ['bottleClass' => 'landing-about-bottle', 'label' => 'JAL Natural Mineral Water'])</div>
         <div class="landing-stat landing-stat-one"><strong>1</strong><span>simple place<br>to manage orders</span></div>
         <div class="landing-stat landing-stat-two"><i class="bi bi-graph-up-arrow"></i><span>Water quality<br>insights</span></div>
       </div>
@@ -75,12 +107,21 @@
       </div>
     </section>
 
+    <section class="landing-faq landing-section" id="faq">
+      <div class="landing-section-heading"><span class="landing-eyebrow"><i class="bi bi-question-circle"></i> GOOD TO KNOW</span><h2>Common questions.</h2><p>Quick answers about using AquaTrack.</p></div>
+      <div class="accordion landing-faq-list" id="landingFaq">
+        <div class="accordion-item landing-glass"><h3 class="accordion-header"><button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#faqOrder" aria-expanded="false" aria-controls="faqOrder">How do I place an order?<i class="bi bi-plus-lg"></i></button></h3><div id="faqOrder" class="accordion-collapse collapse" data-bs-parent="#landingFaq"><div class="accordion-body">Sign in or create an account, choose an available product, then follow the checkout steps. You can check order updates from your account.</div></div></div>
+        <div class="accordion-item landing-glass"><h3 class="accordion-header"><button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#faqMonitor" aria-expanded="false" aria-controls="faqMonitor">What do the pH readings mean?<i class="bi bi-plus-lg"></i></button></h3><div id="faqMonitor" class="accordion-collapse collapse" data-bs-parent="#landingFaq"><div class="accordion-body">They are station monitoring measurements recorded by the configured device. They are operational information and are not a certification of water safety or potability.</div></div></div>
+        <div class="accordion-item landing-glass"><h3 class="accordion-header"><button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#faqHelp" aria-expanded="false" aria-controls="faqHelp">How can I get help with a delivery?<i class="bi bi-plus-lg"></i></button></h3><div id="faqHelp" class="accordion-collapse collapse" data-bs-parent="#landingFaq"><div class="accordion-body">Sign in and message customer support from your account. The AquaTrack team can help with your order or delivery questions.</div></div></div>
+      </div>
+    </section>
+
     <section class="landing-products landing-section" id="products">
       <div class="landing-section-heading"><span class="landing-eyebrow"><i class="bi bi-droplet"></i> MADE FOR YOUR ROUTINE</span><h2>Choose your water.</h2><p>Explore products currently available from your local station.</p></div>
       <div class="landing-product-grid">
         @forelse($products as $product)
           <article class="landing-product landing-glass">
-            <div class="landing-product-art">@if($product->image_path)<img src="{{ asset($product->image_path) }}" alt="{{ $product->name }}">@else<span class="landing-product-jug"><i class="bi bi-droplet-fill"></i></span>@endif</div>
+            <div class="landing-product-art{{ $product->image_path ? '' : ' has-water-bottle' }}">@if($product->image_path)<img src="{{ asset($product->image_path) }}" alt="{{ $product->name }}">@else @include('partials.water-bottle', ['bottleClass' => 'landing-product-bottle', 'label' => 'JAL Natural Mineral Water']) @endif</div>
             <div class="landing-product-info"><span class="landing-product-unit">{{ $product->unit }}</span><h3>{{ $product->name }}</h3><p>{{ \Illuminate\Support\Str::limit($product->description ?: 'Available from your local AquaTrack station.', 78) }}</p><div class="landing-product-bottom"><strong>₱{{ number_format($product->price, 2) }}</strong><a href="{{ route('login') }}" aria-label="Sign in to order {{ $product->name }}"><i class="bi bi-arrow-up-right"></i></a></div></div>
           </article>
         @empty
@@ -107,7 +148,7 @@
       </section>
       <nav class="landing-footer-column" aria-label="Explore AquaTrack">
         <h2>Navigate</h2>
-        <a href="#home">Home</a><a href="#about">About AquaTrack</a><a href="#products">Products</a><a href="#contact">Contact</a>
+        <a href="#home">Home</a><a href="#about">About AquaTrack</a><a href="#how-it-works">How it works</a><a href="#water-quality">Water quality</a><a href="#products">Products</a><a href="#faq">FAQ</a><a href="#contact">Contact</a>
       </nav>
       <nav class="landing-footer-column" aria-label="My account">
         <h2>My account</h2>
@@ -142,6 +183,7 @@
   </footer>
   @include('partials.cookie-consent')
 
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
   <script src="{{ asset('js/aquatrack.js') }}?v={{ filemtime(public_path('js/aquatrack.js')) }}"></script>
   <script nonce="{{ request()->attributes->get('csp_nonce') }}">
     document.querySelector('[data-landing-menu-toggle]')?.addEventListener('click', function () {
@@ -152,6 +194,28 @@
       this.querySelector('i').className = `bi ${open ? 'bi-x-lg' : 'bi-list'}`;
       menu?.classList.toggle('is-open', open);
     });
+    if (!matchMedia('(prefers-reduced-motion: reduce)').matches && 'IntersectionObserver' in window) {
+      const revealObserver = new IntersectionObserver(entries => entries.forEach(entry => {
+        if (entry.isIntersecting) { entry.target.classList.add('is-visible'); revealObserver.unobserve(entry.target); }
+      }), { threshold: .12, rootMargin: '0px 0px -36px 0px' });
+      document.querySelectorAll('.landing-section, .landing-hero-copy, .landing-visual').forEach(el => {
+        el.classList.add('landing-reveal'); revealObserver.observe(el);
+      });
+    }
+    const hero = document.querySelector('.landing-hero');
+    if (hero && !matchMedia('(prefers-reduced-motion: reduce)').matches && matchMedia('(pointer:fine)').matches) {
+      let frame = 0;
+      hero.addEventListener('pointermove', event => {
+        if (frame) return;
+        frame = requestAnimationFrame(() => {
+          const rect = hero.getBoundingClientRect();
+          hero.style.setProperty('--pointer-x', `${((event.clientX - rect.left) / rect.width - .5) * 12}px`);
+          hero.style.setProperty('--pointer-y', `${((event.clientY - rect.top) / rect.height - .5) * 12}px`);
+          frame = 0;
+        });
+      }, { passive: true });
+      hero.addEventListener('pointerleave', () => { hero.style.setProperty('--pointer-x', '0px'); hero.style.setProperty('--pointer-y', '0px'); });
+    }
   </script>
 </body>
 </html>

@@ -18,7 +18,19 @@ Route::get('/', function () {
         ->take(4)
         ->get();
 
-    return view('landing', compact('products'));
+    $latestReading = \App\Models\Reading::query()->latest('measured_at')->first();
+    $phMin = (float) \App\Support\Setting::get('ph_min');
+    $phMax = (float) \App\Support\Setting::get('ph_max');
+    $customerFeedback = \Illuminate\Support\Facades\DB::table('feedback')
+        ->join('users', 'users.id', '=', 'feedback.user_id')
+        ->whereNotNull('feedback.comment')
+        ->where('feedback.comment', '!=', '')
+        ->where('feedback.rating', '>=', 4)
+        ->latest('feedback.created_at')
+        ->limit(3)
+        ->get(['feedback.rating', 'feedback.comment', 'users.name']);
+
+    return view('landing', compact('products', 'latestReading', 'phMin', 'phMax', 'customerFeedback'));
 })->name('home');
 
 Route::middleware('guest')->group(function () {

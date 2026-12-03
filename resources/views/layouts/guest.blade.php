@@ -11,6 +11,7 @@
   <script nonce="{{ request()->attributes->get('csp_nonce') }}">(function(){try{var t=localStorage.getItem('aq-theme');if(!t)t=matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';document.documentElement.dataset.theme=t}catch(e){}})()</script>
 </head>
 <body>
+  @include('partials.page-transition')
   <a class="skip-link" href="#main-content">Skip to main content</a>
   @if(request()->routeIs('login', 'register'))
     <main class="login-screen" id="main-content" tabindex="-1">
@@ -30,6 +31,10 @@
       </section>
       <section class="login-panel{{ request()->routeIs('register') ? ' login-panel-register' : '' }}" data-auth-panel-container>
         <button class="btn btn-soft theme-toggle auth-theme-toggle" type="button" data-theme-toggle aria-label="Switch to dark mode" title="Switch color theme"><i class="bi bi-moon-stars-fill"></i></button>
+        <a class="login-mobile-brand" href="{{ route('home') }}">
+          @if(!empty($brand['logo']))<img src="{{ $brand['logo'] }}" alt="">@else<span class="login-brand-mark"><i class="bi bi-droplet-fill" aria-hidden="true"></i></span>@endif
+          <span><strong>{{ $brand['name'] ?? 'AquaTrack' }}</strong><small>WATER INTELLIGENCE</small></span>
+        </a>
         <div class="login-form-card">
           @include('partials.flash')
           @yield('content')

@@ -60,10 +60,10 @@
 <div class="row g-3 mb-3">
   <div class="col-lg-8"><div class="at-card h-100"><div class="card-head"><h2>pH trend</h2><a class="small fw-bold" href="{{ route('monitoring.index') }}">Open monitor</a></div>
     <div class="card-body-pad" style="height:290px"><canvas id="trend"></canvas></div></div></div>
+  <div class="col-lg-4"><div class="at-card h-100"><div class="card-head"><h2>Reading quality today</h2><span class="small text-muted">{{ now()->format('M j') }}</span></div><div class="quality-chart"><canvas id="qualityMix"></canvas></div></div></div>
 </div>
 <div class="row g-3 mb-3">
-  <div class="col-lg-4"><div class="at-card h-100"><div class="card-head"><h2>Reading quality today</h2><span class="small text-muted">{{ now()->format('M j') }}</span></div><div class="quality-chart"><canvas id="qualityMix"></canvas></div></div></div>
-  <div class="col-lg-8"><div class="at-card h-100"><div class="card-head"><h2>Recent pH readings</h2><a class="small fw-bold" href="{{ route('readings.index') }}">All readings</a></div>
+  <div class="col-12"><div class="at-card h-100"><div class="card-head"><h2>Recent pH readings</h2><a class="small fw-bold" href="{{ route('readings.index') }}">All readings</a></div>
     <div class="table-responsive"><table class="table"><thead><tr><th>Time</th><th>pH</th><th>Status</th></tr></thead><tbody id="recentBody">
       @forelse($stats['recent'] as $r)<tr><td class="small">{{ $r['at'] }}</td><td class="fw-bold">{{ $r['ph'] }}</td><td><span class="pill pill-{{ $r['class'] }}">{{ $r['status'] }}</span></td></tr>
       @empty<tr><td colspan="3">@include('partials.empty', ['icon' => 'bi-droplet', 'title' => 'No readings yet', 'text' => 'Readings appear here once the ESP32 uploads data.'])</td></tr>@endforelse
@@ -125,13 +125,13 @@
   const set = (id, v) => { const e = document.getElementById(id); if (e) e.textContent = v; };
   let chart = null;
   const canvas = document.getElementById('trend');
-  if (canvas) { chart = AQ.lineChart(canvas); AQ.setChart(chart, stats.chart.labels, stats.chart.values, stats.ph_min, stats.ph_max); }
+  if (canvas) { chart = AQ.lineChart(canvas); chart.data.datasets[0].pointRadius = 2; chart.data.datasets[0].pointHoverRadius = 6; AQ.setChart(chart, stats.chart.labels, stats.chart.values, stats.ph_min, stats.ph_max); }
   const mixCanvas = document.getElementById('qualityMix');
-  const mixChart = mixCanvas ? new Chart(mixCanvas, { type: 'doughnut', data: { labels: stats.status_mix.labels, datasets: [{ data: stats.status_mix.values, backgroundColor: ['#2bc4b4','#d98a12','#d64545','#8b98a5'], borderWidth: 0, hoverOffset: 7 }] }, options: { responsive: true, maintainAspectRatio: false, cutout: '72%', animation: { duration: 700 }, plugins: { legend: { position: 'bottom', labels: { usePointStyle: true, padding: 18 } } } } }) : null;
+  const mixChart = mixCanvas ? new Chart(mixCanvas, { type: 'doughnut', data: { labels: stats.status_mix.labels, datasets: [{ data: stats.status_mix.values, backgroundColor: ['#2bc4b4','#d98a12','#d64545','#8b98a5'], borderWidth: 0, hoverOffset: 10 }] }, options: { responsive: true, maintainAspectRatio: false, cutout: '72%', animation: { duration: 1000, easing: 'easeOutBack', animateRotate: true }, plugins: { legend: { position: 'bottom', labels: { usePointStyle: true, padding: 18 } } } } }) : null;
   const inventoryCanvas = document.getElementById('inventoryMix');
-  const inventoryChart = inventoryCanvas ? new Chart(inventoryCanvas, { type: 'doughnut', data: { labels: stats.inventory_mix.labels, datasets: [{ data: stats.inventory_mix.values, backgroundColor: ['#2bc4b4','#d98a12','#d64545'], borderWidth: 0, hoverOffset: 8 }] }, options: { responsive: true, maintainAspectRatio: false, cutout: '68%', animation: { duration: 900, easing: 'easeOutQuart' }, plugins: { legend: { position: 'bottom', labels: { usePointStyle: true, padding: 18 } } } } }) : null;
+  const inventoryChart = inventoryCanvas ? new Chart(inventoryCanvas, { type: 'doughnut', data: { labels: stats.inventory_mix.labels, datasets: [{ data: stats.inventory_mix.values, backgroundColor: ['#2bc4b4','#d98a12','#d64545'], borderWidth: 0, hoverOffset: 10 }] }, options: { responsive: true, maintainAspectRatio: false, cutout: '68%', animation: { duration: 1100, easing: 'easeOutBack' }, plugins: { legend: { position: 'bottom', labels: { usePointStyle: true, padding: 18 } } } } }) : null;
   const ordersCanvas = document.getElementById('ordersMix');
-  const ordersChart = ordersCanvas ? new Chart(ordersCanvas, { type: 'bar', data: { labels: stats.order_mix.labels, datasets: [{ label: 'Orders', data: stats.order_mix.values, backgroundColor: ['#2bc4b4','#3b82c4','#8b98a5','#d98a12','#ef9d67','#0b6d64','#d64545'], borderRadius: 7, borderSkipped: false }] }, options: { indexAxis: 'y', responsive: true, maintainAspectRatio: false, animation: { duration: 900, easing: 'easeOutQuart' }, plugins: { legend: { display: false } }, scales: { x: { beginAtZero: true, ticks: { precision: 0 }, grid: { color: 'rgba(20,50,58,.06)' } }, y: { grid: { display: false } } } } }) : null;
+  const ordersChart = ordersCanvas ? new Chart(ordersCanvas, { type: 'bar', data: { labels: stats.order_mix.labels, datasets: [{ label: 'Orders', data: stats.order_mix.values, backgroundColor: ['#2bc4b4','#3b82c4','#8b98a5','#d98a12','#ef9d67','#0b6d64','#d64545'], borderRadius: 9, borderSkipped: false }] }, options: { indexAxis: 'y', responsive: true, maintainAspectRatio: false, animation: { duration: 1100, easing: 'easeOutBack', delay: context => context.type === 'data' ? context.dataIndex * 90 : 0 }, plugins: { legend: { display: false } }, scales: { x: { beginAtZero: true, ticks: { precision: 0 }, grid: { color: 'rgba(20,50,58,.06)' } }, y: { grid: { display: false } } } } }) : null;
 
   function render(s) {
     ['active_alerts:sAlerts', 'total_items:sItems', 'low_stock:sLow', 'out_of_stock:sOut', 'needs_inspection:sInsp', 'due_replacement:sRepl'].forEach(p => { const [k, id] = p.split(':'); set(id, s[k]); });
