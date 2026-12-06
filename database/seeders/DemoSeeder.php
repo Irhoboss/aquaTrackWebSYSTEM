@@ -6,6 +6,7 @@ use App\Models\Container;
 use App\Models\Device;
 use App\Models\InventoryCategory;
 use App\Models\InventoryItem;
+use App\Models\Product;
 use App\Models\Reading;
 use App\Models\Supplier;
 use App\Models\User;
@@ -24,6 +25,14 @@ class DemoSeeder extends Seeder
         User::firstOrCreate(['username' => 'manager'], ['name' => 'Demo Manager', 'email' => 'manager@aquatrack.test', 'role' => 'manager', 'password' => 'Manager!2026', 'must_change_password' => true]);
         User::firstOrCreate(['username' => 'staff'], ['name' => 'Demo Staff', 'email' => 'staff@aquatrack.test', 'role' => 'staff', 'password' => 'Staff!2026', 'must_change_password' => true]);
 
+        // Storefront data gives the customer, driver, and admin views meaningful content on first demo run.
+        foreach ([
+            ['Purified Water Refill', 'Fresh purified water for your 5-gallon container.', 35.00, 48, 'refill'],
+            ['5-Gallon Delivery', 'Sealed purified water delivered to your address.', 55.00, 32, 'gallon'],
+            ['Slim Gallon Container', 'Durable empty container for regular water refills.', 180.00, 12, 'container'],
+        ] as [$name, $description, $price, $stock, $unit]) {
+            Product::firstOrCreate(['name' => $name], compact('description', 'price', 'stock', 'unit') + ['is_active' => true]);
+        }
         $sup = Supplier::firstOrCreate(['name' => 'Demo Water Supplies Co.'], ['contact_person' => 'Juan Dela Cruz', 'phone' => '09171234567', 'email' => 'sales@example.com', 'address' => 'Nasugbu, Batangas', 'supplied_items' => 'Filters, caps, sanitizer']);
 
         $items = [

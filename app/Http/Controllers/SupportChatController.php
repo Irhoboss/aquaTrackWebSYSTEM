@@ -22,6 +22,10 @@ class SupportChatController extends Controller
             ? SupportMessage::with('sender:id,name,role')->where('user_id', $customer->id)->orderByDesc('id')->limit(100)->get()->reverse()->values()
             : collect();
 
+        if ($isCustomer && $request->boolean('widget')) {
+            return view('support-chat.widget', compact('customer', 'messages'));
+        }
+
         return view('support-chat.index', compact('customers', 'customer', 'messages', 'isCustomer'));
     }
 
@@ -48,7 +52,11 @@ class SupportChatController extends Controller
             'is_staff_reply' => $request->user()->role !== 'customer',
         ]);
 
-        return redirect()->route('support-chat.index', $request->user()->role === 'customer' ? [] : ['customer' => $customer->id]);
+        $destination = $request->user()->role === 'customer'
+            ? ($request->boolean('widget') ? ['widget' => 1] : [])
+            : ['customer' => $customer->id];
+
+        return redirect()->route('support-chat.index', $destination);
     }
 
     private function customerFor(Request $request): User

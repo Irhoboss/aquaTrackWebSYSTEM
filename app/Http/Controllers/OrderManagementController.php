@@ -19,13 +19,15 @@ class OrderManagementController extends Controller
 
     public function update(Request $request, Order $order)
     {
-        $data = $request->validate(['status' => ['required', 'in:confirmed,preparing,out_for_delivery,cancelled']]);
+        $data = $request->validate(['status' => ['required', 'in:processing,refilling,out_for_delivery,cancelled']]);
         DB::transaction(function () use ($order, $data) {
             $locked = Order::whereKey($order->id)->lockForUpdate()->firstOrFail();
             $transitions = [
-                'pending' => ['confirmed', 'cancelled'],
-                'confirmed' => ['preparing', 'out_for_delivery', 'cancelled'],
-                'preparing' => ['out_for_delivery', 'cancelled'],
+                'pending' => ['processing', 'cancelled'],
+                'confirmed' => ['processing', 'refilling', 'out_for_delivery', 'cancelled'],
+                'processing' => ['refilling', 'cancelled'],
+                'preparing' => ['refilling', 'out_for_delivery', 'cancelled'],
+                'refilling' => ['out_for_delivery', 'cancelled'],
                 'delivery_failed' => ['out_for_delivery', 'cancelled'],
             ];
             if (!in_array($data['status'], $transitions[$locked->status] ?? [], true)) {

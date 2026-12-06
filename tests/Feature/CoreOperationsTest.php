@@ -66,9 +66,11 @@ class CoreOperationsTest extends TestCase
 
         $admin = $this->makeUser('admin');
         $this->actingAs($admin);
-        foreach (['confirmed', 'preparing', 'out_for_delivery'] as $status) {
+        foreach (['processing', 'refilling', 'out_for_delivery'] as $status) {
             $this->patch("/orders/manage/{$order->id}/status", ['status' => $status])->assertRedirect();
         }
+        $this->assertSame('out_for_delivery', $order->fresh()->status);
+        $this->assertSame(80, $order->fresh()->progress_percent);
 
         $driver = $this->makeUser('driver');
         $this->actingAs($driver)->get('/driver')->assertOk();
@@ -88,6 +90,65 @@ class CoreOperationsTest extends TestCase
         $this->assertSame(2, $product->fresh()->stock);
         $this->actingAs($admin)->patch("/orders/manage/{$cancelledOrder->id}/status", ['status' => 'cancelled'])->assertRedirect();
         $this->assertSame(3, $product->fresh()->stock);
+    }
+
+    public function test_order_progression_and_customer_e_receipt_are_authorized(): void
+    {
+        $customer = $this->makeUser('customer');
+        $product = Product::create(['name' => 'Receipt water jug', 'price' => 45, 'stock' => 1, 'unit' => 'jug', 'is_active' => true]);
+        $order = Order::create([
+            'user_id' => $customer->id,
+            'order_number' => 'AT-TEST-RECEIPT',
+            'delivery_token' => 'receipt-test-token-unique',
+            'status' => 'pending',
+            'total' => 45,
+            'delivery_fee' => 0,
+            'customer_name' => $customer->name,
+            'phone' => '09171234567',
+            'delivery_address' => 'Test address',
+        ]);
+        $order->items()->create([
+            'product_id' => $product->id,
+            'product_name' => $product->name,
+            'quantity' => 1,
+            'unit_price' => 45,
+            'subtotal' => 45,
+        ]);
+
+        $this->actingAs($customer)->get("/my-orders/{$order->id}/receipt")->assertOk()
+            ->assertSee($order->order_number)
+            ->assertSee('data-order-number="'.$order->order_number.'"', false)
+            ->assertSee('Print / Save as PDF')
+            ->assertSee('Proof of order for claiming');
+        $this->actingAs($this->makeUser('customer'))->get("/my-orders/{$order->id}/receipt")->assertNotFound();
+
+        $staff = $this->makeUser('staff');
+        $this->actingAs($staff)->get('/orders/manage')->assertOk()
+            ->assertSee('Order received')->assertSee('Processing');
+        $this->actingAs($staff)->patch("/orders/manage/{$order->id}/status", ['status' => 'refilling'])
+            ->assertSessionHasErrors('status');
+        $this->patch("/orders/manage/{$order->id}/status", ['status' => 'processing'])->assertRedirect();
+        $this->assertSame(25, $order->fresh()->progress_percent);
+
+        $admin = $this->makeUser('admin');
+        $this->actingAs($admin);
+        foreach (['refilling' => 55, 'out_for_delivery' => 80] as $status => $percent) {
+            $this->patch("/orders/manage/{$order->id}/status", ['status' => $status])->assertRedirect();
+            $this->assertSame($percent, $order->fresh()->progress_percent);
+        }
+        $this->actingAs($customer)->get("/my-orders/{$order->id}")
+            ->assertOk()->assertSee('On the way')->assertSee('80%');
+
+        $driver = $this->makeUser('driver');
+        $this->actingAs($driver)->get('/driver')->assertOk()->assertSee('order='.$order->order_number, false);
+        $this->get('/driver/scan?order='.$order->order_number)->assertOk()
+            ->assertSee('driverQrReader')
+            ->assertSee('Scan the receipt QR');
+        $this->post('/driver/scan/order', [
+            'token' => $order->delivery_token,
+            'status' => 'delivered',
+        ])->assertRedirect();
+        $this->assertSame(100, $order->fresh()->progress_percent);
     }
 
     public function test_admin_inventory_and_supplier_workflow_preserves_stock_ledger(): void

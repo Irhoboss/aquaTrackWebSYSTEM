@@ -2,10 +2,12 @@
 
 namespace Tests\Feature;
 
+use App\Mail\VerificationCodeMail;
 use App\Models\AttendanceRecord;
 use App\Models\User;
 use Carbon\Carbon;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Mail;
 use Tests\TestCase;
 
 class AttendanceTest extends TestCase
@@ -108,8 +110,9 @@ class AttendanceTest extends TestCase
             ->assertSessionHas('warning');
     }
 
-    public function test_staff_can_change_temporary_password_without_entering_it_again(): void
+    public function test_staff_can_request_temporary_password_change_without_entering_it_again(): void
     {
+        Mail::fake();
         $staff = $this->createUser('staff');
         $staff->forceFill(['must_change_password' => true])->save();
 
@@ -119,10 +122,11 @@ class AttendanceTest extends TestCase
                 'password_confirmation' => 'FreshStaff2026!',
             ])
             ->assertRedirect()
-            ->assertSessionHas('success');
+            ->assertSessionHas('status');
 
-        $this->assertFalse($staff->fresh()->must_change_password);
-        $this->assertTrue(password_verify('FreshStaff2026!', $staff->fresh()->password));
+        $this->assertTrue($staff->fresh()->must_change_password);
+        $this->assertFalse(password_verify('FreshStaff2026!', $staff->fresh()->password));
+        Mail::assertSent(VerificationCodeMail::class);
     }
 
     private function createUser(string $role): User

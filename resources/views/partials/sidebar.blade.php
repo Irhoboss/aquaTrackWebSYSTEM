@@ -25,19 +25,25 @@
       ['settings.index', 'bi-sliders', 'Settings', 'settings.manage', 'settings.*'],
     ],
   ];
+  if (auth()->user()->role === 'customer') {
+    unset($groups['Customer care']);
+  }
   if (auth()->user()->role === 'driver') {
     $groups = ['Driver' => [
       ['driver.dashboard', 'bi-speedometer2', 'Delivery home', 'driver.access', 'driver.dashboard'],
-      ['driver.scan', 'bi-qr-code-scan', 'Scan QR code', 'driver.access', 'driver.scan'],
+      ['driver.scan', 'bi-truck', 'Deliveries', 'driver.access', 'driver.scan'],
     ]];
   } else {
     $groups['Operations'][] = ['operations.orders.index', 'bi-receipt', 'Orders', 'orders.manage', 'operations.orders.*'];
   }
 @endphp
-<a href="{{ auth()->user()->role === 'customer' ? route('store.index') : (auth()->user()->role === 'driver' ? route('driver.dashboard') : route('dashboard')) }}" class="at-brand">
-  @if($brand['logo'])<img src="{{ $brand['logo'] }}" alt="">@else<span class="at-drop"><i class="bi bi-droplet-fill"></i></span>@endif
-  <span>AquaTrack<small class="d-block fw-semibold text-muted" style="font-size:.7rem">{{ \Illuminate\Support\Str::limit($brand['name'], 26) }}</small></span>
-</a>
+<div class="at-sidebar-head">
+  <a href="{{ auth()->user()->role === 'customer' ? route('store.index') : (auth()->user()->role === 'driver' ? route('driver.dashboard') : route('dashboard')) }}" class="at-brand">
+    @if($brand['logo'])<img src="{{ $brand['logo'] }}" alt="">@else<span class="at-drop"><i class="bi bi-droplet-fill"></i></span>@endif
+    <span>AquaTrack<small class="d-block fw-semibold text-muted" style="font-size:.7rem">{{ \Illuminate\Support\Str::limit($brand['name'], 26) }}</small></span>
+  </a>
+  <button class="sidebar-toggle d-none d-lg-flex" type="button" data-sidebar-toggle aria-label="Collapse sidebar" aria-pressed="false" title="Collapse sidebar"><i class="bi bi-layout-sidebar-inset"></i><span class="visually-hidden">Collapse menu</span></button>
+</div>
 <nav class="at-nav">
   @if(auth()->user()->role === 'customer')
     <div class="grp">Shop</div>
@@ -56,5 +62,5 @@
     @endif
   @endforeach
   <div class="grp">Account</div>
-  <a href="{{ route('profile.show') }}" class="{{ request()->routeIs('profile.*') ? 'active' : '' }}"><i class="bi bi-person-circle"></i>My profile</a>
+  <a href="{{ route('profile.show') }}" class="{{ request()->routeIs('profile.*') ? 'active' : '' }}"><i class="bi bi-person-circle"></i><span>My profile</span></a>
 </nav>

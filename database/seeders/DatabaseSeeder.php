@@ -4,6 +4,7 @@ namespace Database\Seeders;
 
 use App\Models\Device;
 use App\Models\InventoryCategory;
+use App\Models\Product;
 use App\Models\User;
 use Illuminate\Database\Seeder;
 
@@ -28,7 +29,7 @@ class DatabaseSeeder extends Seeder
             'email' => 'staff@aquatrack.test',
             'role' => 'staff',
             'is_active' => true,
-            'must_change_password' => true,
+            'must_change_password' => false,
             'password' => env('AQUATRACK_STAFF_PASSWORD', 'Staff!2026'),
         ]);
         User::firstOrCreate(['username' => 'driver'], [
@@ -36,7 +37,7 @@ class DatabaseSeeder extends Seeder
             'email' => 'driver@aquatrack.test',
             'role' => 'driver',
             'is_active' => true,
-            'must_change_password' => true,
+            'must_change_password' => false,
             'password' => env('AQUATRACK_DRIVER_PASSWORD', 'Driver!2026'),
         ]);
 
@@ -45,7 +46,34 @@ class DatabaseSeeder extends Seeder
             InventoryCategory::firstOrCreate(['name' => $name]);
         }
 
-        // 4) First ESP32 device (token is shown ONCE here; you can regenerate it in Settings > Devices)
+        // 4) Sample storefront catalog for local checkout and order tracking demos.
+        foreach ([
+            [
+                'name' => 'Purified Water Refill (5 Gallons)',
+                'description' => 'Sample refill product for testing checkout and delivery tracking.',
+                'price' => 35,
+                'stock' => 25,
+                'unit' => '5-gallon jug',
+            ],
+            [
+                'name' => 'Alkaline Water Refill (5 Gallons)',
+                'description' => 'Sample alkaline refill product for testing multi-item orders.',
+                'price' => 45,
+                'stock' => 20,
+                'unit' => '5-gallon jug',
+            ],
+            [
+                'name' => 'Reusable Water Jug',
+                'description' => 'Sample container product for testing cart quantities and receipts.',
+                'price' => 250,
+                'stock' => 10,
+                'unit' => 'jug',
+            ],
+        ] as $product) {
+            Product::firstOrCreate(['name' => $product['name']], $product + ['is_active' => true]);
+        }
+
+        // 5) First ESP32 device (token is shown ONCE here; you can regenerate it in Settings > Devices)
         if (!Device::where('device_id', 'AQUATRACK-ESP32-001')->exists()) {
             $device = Device::create(['device_id' => 'AQUATRACK-ESP32-001', 'name' => 'Main Station Sensor', 'location' => 'Refilling station']);
             $token = $device->issueToken();

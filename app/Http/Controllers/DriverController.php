@@ -21,31 +21,20 @@ class DriverController extends Controller
 
     public function scan(Request $request)
     {
-        $type = $request->query('type');
-        $code = trim((string) $request->query('code', ''));
+        $orderNumber = trim((string) $request->query('order', ''));
         $error = null;
-
-        if (!$type && str_starts_with($code, 'AQ|')) {
-            [, $type, $code] = array_pad(explode('|', $code, 3), 3, '');
-        }
-
         $order = null;
-        $container = null;
-        if ($code !== '') {
-            if ($type === 'order') {
-                $order = Order::with(['customer', 'items'])->where('delivery_token', $code)->first();
-                if (!$order) $error = 'That order QR code was not recognized.';
-            } elseif ($type === 'container') {
-                $container = Container::where('code', $code)->first();
-                if (!$container) $error = 'That container QR code was not recognized.';
-            } else {
-                $error = 'Choose an order or container QR code.';
-            }
+
+        if ($orderNumber !== '') {
+            $order = Order::with(['customer', 'items'])
+                ->where('order_number', $orderNumber)
+                ->whereIn('status', ['out_for_delivery', 'delivery_failed'])
+                ->first();
+            if (!$order) $error = 'That delivery was not found or is not ready for a driver update.';
         }
 
-        return view('driver.scan', compact('type', 'code', 'order', 'container', 'error'));
+        return view('driver.scan', compact('orderNumber', 'order', 'error'));
     }
-
     public function updateOrder(Request $request)
     {
         $data = $request->validate([
@@ -69,7 +58,11 @@ class DriverController extends Controller
         });
 
         Audit::log('driver.order_status_updated', $order, ['status' => $order->status]);
-        return redirect()->route('driver.scan', ['type' => 'order', 'code' => $order->delivery_token])
+        if ($order->status === 'delivered') {
+            return redirect()->route('driver.dashboard')->with('success', "Order {$order->order_number} marked as delivered.");
+        }
+
+        return redirect()->route('driver.scan', ['order' => $order->order_number])
             ->with('success', 'Order status updated.');
     }
 
