@@ -1,28 +1,35 @@
 @extends('layouts.app')
-@section('title', $isCustomer ? 'Contact support' : 'Customer chat')
-@section('subtitle', $isCustomer ? 'Message the AquaTrack team' : 'Reply to customer messages')
+@section('title', $isDirectChat || $isDirectInbox ? 'Team messages' : (($isCustomer || $isDriver) ? 'Contact support' : ($isAdmin ? 'Team messages' : 'Customer chat')))
+@section('subtitle', $isDirectChat || $isDirectInbox ? 'Direct messages with your team' : (($isCustomer || $isDriver) ? 'Message the AquaTrack team' : ($isAdmin ? 'Contact customers, staff, and drivers' : 'Reply to customer messages')))
 @section('content')
-<div class="support-layout {{ $isCustomer ? 'customer-chat' : '' }}">
-  @unless($isCustomer)
+@php
+  $query = $isDirectChat ? ['dm' => 1, 'direct' => 1, 'contact' => $customer?->id] : ($isDirectInbox ? ['direct' => 1] : ($isSelfChat ? ($isCustomer || $isDriver ? [] : ['contact_support' => 1]) : [($isAdmin ? 'contact' : 'customer') => $customer?->id]));
+@endphp
+<div class="support-layout {{ $isSelfChat ? 'customer-chat' : '' }} {{ $isDirectInbox ? 'direct-inbox' : '' }}">
+  @if(!$isCustomer && !$isSelfChat)
   <aside class="at-card support-inbox">
-    <div class="support-inbox-head"><h2>Customers</h2><span class="small text-muted">{{ $customers->count() }}</span></div>
+    @if(!$isAdmin && !$isDriver && !$isDirectInbox)<a class="support-contact-link" href="{{ route('support-chat.index', ['contact_support' => 1]) }}"><i class="bi bi-chat-heart" aria-hidden="true"></i> Contact support</a>@endif
+    @if(!$isDirectInbox)<a class="support-contact-link" href="{{ route('support-chat.index', ['direct' => 1]) }}"><i class="bi bi-people" aria-hidden="true"></i> Direct team messages</a>@endif
+    @if($isDirectInbox)<a class="support-contact-link" href="{{ route('support-chat.index') }}"><i class="bi bi-chat-dots" aria-hidden="true"></i> Customer support inbox</a>@endif
+    <div class="support-inbox-head"><h2>{{ $isDirectInbox ? 'Team contacts' : ($isAdmin ? 'People' : 'Customers') }}</h2><span class="small text-muted">{{ $customers->count() }}</span></div>
     @forelse($customers as $person)
       @php $lastMessage = $person->id === optional($customer)->id ? $messages->last() : null; @endphp
-      <a class="support-person {{ optional($customer)->id === $person->id ? 'active' : '' }}" href="{{ route('support-chat.index', ['customer' => $person->id]) }}">
+      @php $personUrl = $isDirectInbox || $isDirectChat ? ['dm' => 1, 'direct' => 1, 'contact' => $person->id] : [($isAdmin ? 'contact' : 'customer') => $person->id]; @endphp
+      <a class="support-person {{ optional($customer)->id === $person->id ? 'active' : '' }}" href="{{ route('support-chat.index', $personUrl) }}">
         <span class="at-avatar">{{ $person->initials }}</span>
-        <span class="support-person-copy"><strong>{{ $person->name }}</strong><small>{{ $lastMessage?->body ?? $person->email }}</small></span>
+        <span class="support-person-copy"><strong>{{ $person->name }}</strong><small>{{ ($isAdmin || $isDirectInbox || $isDirectChat) ? $person->role_label.' · ' : '' }}{{ $lastMessage?->body ?? $person->email }}</small></span>
       </a>
     @empty
-      <p class="text-muted p-3 mb-0">No active customer accounts yet.</p>
+      <p class="text-muted p-3 mb-0">No active contacts yet.</p>
     @endforelse
   </aside>
-  @endunless
+  @endif
 
-  <section class="at-card support-conversation" data-chat-updates="{{ route('support-chat.updates', $isCustomer ? [] : ['customer' => $customer?->id]) }}">
+  <section class="at-card support-conversation" data-chat-updates="{{ route('support-chat.updates', $query) }}">
     @if($customer)
       <header class="support-chat-head">
-        <span class="at-avatar">{{ $customer->initials }}</span>
-        <span><strong>{{ $isCustomer ? 'AquaTrack Support' : $customer->name }}</strong><small>{{ $isCustomer ? 'We usually reply as soon as possible' : $customer->email }}</small></span>
+        <span class="at-avatar">{{ $isSelfChat ? 'AD' : $customer->initials }}</span>
+        <span><strong>{{ $isSelfChat ? 'AquaTrack Support' : $customer->name }}</strong><small>{{ $isSelfChat ? 'We usually reply as soon as possible' : ($customer->role_label.' · '.$customer->email) }}</small></span>
       </header>
       <div class="support-messages" id="supportMessages" aria-live="polite">
         @forelse($messages as $message)
@@ -33,15 +40,15 @@
           <div class="support-chat-empty"><i class="bi bi-chat-heart"></i><strong>Start the conversation</strong><span>Send a message and the team will get back to you here.</span></div>
         @endforelse
       </div>
-      <form class="support-compose" method="post" action="{{ route('support-chat.store', $isCustomer ? [] : ['customer' => $customer->id]) }}">
+      <form class="support-compose" method="post" action="{{ route('support-chat.store', $query) }}">
         @csrf
         <label class="visually-hidden" for="supportBody">Your message</label>
-        <textarea id="supportBody" name="body" rows="1" maxlength="4000" placeholder="Write a message…" required>{{ old('body') }}</textarea>
+        <textarea id="supportBody" name="body" rows="1" maxlength="4000" placeholder="Write a message…" autocomplete="off" required>{{ old('body') }}</textarea>
         <button class="btn btn-primary" type="submit"><span>Send</span><i class="bi bi-send-fill"></i></button>
       </form>
       @error('body')<div class="text-danger small px-3 pb-2">{{ $message }}</div>@enderror
     @else
-      <div class="support-chat-empty"><i class="bi bi-chat-dots"></i><strong>Select a customer</strong><span>Choose a customer to view the conversation and send a reply.</span></div>
+      <div class="support-chat-empty"><i class="bi bi-chat-dots"></i><strong>Select a contact</strong><span>Choose someone to view your conversation and send a message.</span></div>
     @endif
   </section>
 </div>

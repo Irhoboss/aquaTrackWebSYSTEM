@@ -54,7 +54,6 @@
           </div>
           <div class="landing-float landing-float-quality"><span class="landing-float-icon"><i class="bi bi-activity"></i></span><span><b>Quality insights</b><small>Clear, useful readings</small></span></div>
           <div class="landing-float landing-float-delivery"><span class="landing-float-icon peach"><i class="bi bi-box-seam"></i></span><span><b>Easy reorders</b><small>Track each delivery</small></span></div>
-          <span class="landing-bubble bubble-one"></span><span class="landing-bubble bubble-two"></span><span class="landing-bubble bubble-three"></span>
         </div>
       </div>
       <a href="#about" class="landing-scroll-cue" aria-label="Scroll to learn more"><i class="bi bi-chevron-double-down"></i></a>

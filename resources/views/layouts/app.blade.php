@@ -13,7 +13,6 @@
   @stack('head')
 </head>
 <body class="{{ request()->routeIs('dashboard') ? 'dashboard-glass-page' : '' }}">
-  @include('partials.page-transition')
   <a class="skip-link" href="#main-content">Skip to main content</a>
   <aside class="at-sidebar" aria-label="Main navigation">@include('partials.sidebar')</aside>
 
@@ -62,7 +61,7 @@
         </div>
       </div>
 
-      <div class="dropdown">
+      <div class="dropdown at-account-dropdown">
         <button class="btn p-0 border-0" data-bs-toggle="dropdown" aria-label="Account menu">
           @if(auth()->user()->avatar_url)<img class="at-avatar" src="{{ auth()->user()->avatar_url }}" alt="Profile picture of {{ auth()->user()->name }}">@else<span class="at-avatar">{{ auth()->user()->initials }}</span>@endif
         </button>

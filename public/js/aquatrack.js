@@ -4,7 +4,6 @@
   const authTabs = document.querySelectorAll('[data-auth-tab]');
   const authPanels = document.querySelectorAll('[data-auth-panel]');
   const authPanelContainer = document.querySelector('[data-auth-panel-container]');
-  let runLiquidTransition = callback => callback();
   const setAuthMode = (mode, animate) => {
     authTabs.forEach(tab => {
       const active = tab.dataset.authTab === mode;
@@ -31,20 +30,23 @@
     authTabs.forEach(tab => tab.addEventListener('click', event => {
       event.preventDefault();
       const mode = tab.dataset.authTab;
-      runLiquidTransition(() => {
-        setAuthMode(mode, true);
-        if (window.location.pathname !== new URL(tab.href).pathname) window.history.pushState({ authMode: mode }, '', tab.href);
-      });
+      setAuthMode(mode, true);
+      if (window.location.pathname !== new URL(tab.href).pathname) window.history.pushState({ authMode: mode }, '', tab.href);
     }));
     window.addEventListener('popstate', () => {
       const mode = window.location.pathname.replace(/\/+$/, '').endsWith('/register') ? 'register' : 'login';
-      runLiquidTransition(() => setAuthMode(mode, true));
+      setAuthMode(mode, true);
     });
     setAuthMode(window.location.pathname.replace(/\/+$/, '').endsWith('/register') ? 'register' : 'login', false);
   }
 
   const cookieNotice = document.querySelector('[data-cookie-notice]');
   const cookieChoiceKey = 'aq-essential-cookie-notice-v1';
+  const cookieChoiceCookie = 'aq_essential_notice=seen';
+  const cookieNoticeSeen = () => {
+    try { if (localStorage.getItem(cookieChoiceKey) === 'seen') return true; } catch (e) { }
+    return document.cookie.split(';').some(cookie => cookie.trim() === cookieChoiceCookie);
+  };
   document.addEventListener('click', event => {
     if (event.target instanceof Element && event.target.closest('[data-print]')) window.print();
   });
@@ -53,16 +55,14 @@
   };
   const dismissCookieNotice = () => {
     try { localStorage.setItem(cookieChoiceKey, 'seen'); } catch (e) { }
+    document.cookie = `${cookieChoiceCookie}; max-age=31536000; path=/; samesite=lax${location.protocol === 'https:' ? '; secure' : ''}`;
     if (cookieNotice) cookieNotice.hidden = true;
   };
-  try {
-    if (cookieNotice && localStorage.getItem(cookieChoiceKey) !== 'seen') showCookieNotice();
-  } catch (e) {
-    showCookieNotice();
-  }
+  if (cookieNotice && !cookieNoticeSeen()) showCookieNotice();
   document.querySelectorAll('[data-cookie-dismiss]').forEach(button => button.addEventListener('click', dismissCookieNotice));
   document.querySelectorAll('[data-cookie-reopen]').forEach(button => button.addEventListener('click', () => {
     try { localStorage.removeItem(cookieChoiceKey); } catch (e) { }
+    document.cookie = `aq_essential_notice=; max-age=0; path=/; samesite=lax${location.protocol === 'https:' ? '; secure' : ''}`;
     showCookieNotice();
     cookieNotice?.querySelector('[data-cookie-dismiss]')?.focus();
   }));
@@ -130,7 +130,7 @@
       input.type = reveal ? 'text' : 'password';
       toggle.setAttribute('aria-label', reveal ? 'Hide password' : 'Show password');
       toggle.setAttribute('aria-pressed', String(reveal));
-      setToggleIcon('bi-eye');
+      setToggleIcon(reveal ? 'bi-eye-slash' : 'bi-eye');
       input.focus({ preventScroll: true });
     });
     field.appendChild(toggle);
@@ -467,29 +467,14 @@
             }
           });
 
-          // Moving glints and bubbles stay clipped inside the round glass reservoir.
+          // Soft highlights remain clipped inside the glass reservoir.
           oceanContext.save();
           oceanContext.globalCompositeOperation = 'screen';
-          for (let i = 0; i < 7; i++) {
-            const x = cx - radius * .62 + ((now * (.012 + i * .0012) + i * radius * .29) % (radius * 1.24));
-            const y = cy + radius * (.19 + (i % 3) * .12) + Math.sin(now * .001 + i * 1.7) * radius * .015;
-            oceanContext.beginPath();
-            oceanContext.ellipse(x, y, radius * (.055 + (i % 3) * .018), Math.max(1, radius * .004), -.035, 0, Math.PI * 2);
-            oceanContext.fillStyle = 'rgba(198,255,251,.18)';
-            oceanContext.fill();
-          }
-          for (let i = 0; i < 12; i++) {
-            const x = cx - radius * .72 + ((i * 53 + now * (i % 2 ? .009 : -.007) + radius * 1.44) % (radius * 1.44));
-            const y = cy + radius * (.18 + (i * .137 % .48)) + Math.sin(now * .0014 + i) * radius * .012;
-            const bubble = Math.max(1, radius * (.006 + (i % 3) * .002));
-            oceanContext.beginPath();
-            oceanContext.arc(x, y, bubble, 0, Math.PI * 2);
-            oceanContext.fillStyle = 'rgba(222,255,252,.22)';
-            oceanContext.fill();
-            oceanContext.strokeStyle = 'rgba(238,255,254,.35)';
-            oceanContext.lineWidth = Math.max(.7, radius * .002);
-            oceanContext.stroke();
-          }
+          const glint = oceanContext.createRadialGradient(cx - radius * .3, cy - radius * .35, radius * .02, cx - radius * .3, cy - radius * .35, radius * .7);
+          glint.addColorStop(0, 'rgba(232,255,255,.12)');
+          glint.addColorStop(1, 'rgba(232,255,255,0)');
+          oceanContext.fillStyle = glint;
+          oceanContext.fillRect(cx - radius, cy - radius, radius * 2, radius * 2);
           oceanContext.restore();
           oceanContext.restore();
 
@@ -515,29 +500,13 @@
       window.addEventListener('resize', () => { resizeOcean(); if (document.documentElement.classList.contains('aq-transition-active')) scheduleOcean(); }, { passive: true });
       new MutationObserver(scheduleOcean).observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
     }
-    const routePath = path => {
+    const isLandingOrLogin = path => {
       const normalized = path.replace(/\/+$/, '') || '/';
-      return /(?:\/|\/public|\/login|\/register|\/dashboard)$/.test(normalized);
+      return normalized === '/' || normalized === '/public' || normalized === '/login';
     };
     document.documentElement.classList.add('aq-transition-enabled');
 
     const html = document.documentElement;
-    let localTransitionBusy = false;
-    runLiquidTransition = callback => {
-      if (localTransitionBusy) { callback(); return; }
-      localTransitionBusy = true;
-      html.classList.add('aq-transition-active', 'aq-transition-leaving');
-      window.setTimeout(() => {
-        callback();
-        html.classList.remove('aq-transition-leaving');
-        html.classList.add('aq-transition-arriving');
-        window.setTimeout(() => {
-          html.classList.remove('aq-transition-active', 'aq-transition-arriving');
-          localTransitionBusy = false;
-        }, 820);
-      }, 680);
-    };
-
     const showArrival = () => {
       html.classList.remove('aq-transition-active', 'aq-transition-leaving', 'aq-transition-arriving');
       void pageTransition.offsetWidth;
@@ -555,8 +524,8 @@
     try { arriving = sessionStorage.getItem(transitionKey) === '1'; sessionStorage.removeItem(transitionKey); } catch (error) { /* storage can be disabled */ }
     const navEntry = performance.getEntriesByType?.('navigation')?.[0];
     const referrer = (() => { try { return new URL(document.referrer); } catch (error) { return null; } })();
-    const cameFromAquaTrack = referrer?.origin === window.location.origin && routePath(referrer.pathname);
-    if (arriving || (routePath(window.location.pathname) && (navEntry?.type === 'back_forward' || cameFromAquaTrack))) showArrival();
+    const cameFromAquaTrack = referrer?.origin === window.location.origin && isLandingOrLogin(referrer.pathname);
+    if (arriving && isLandingOrLogin(window.location.pathname) && (cameFromAquaTrack || navEntry?.type === 'back_forward')) showArrival();
     window.addEventListener('pageshow', event => {
       if (event.persisted) showArrival();
     });
@@ -567,7 +536,7 @@
       if (!link || link.hasAttribute('download') || (link.target && link.target !== '_self')) return;
       let destination;
       try { destination = new URL(link.href, window.location.href); } catch (error) { return; }
-      if (destination.origin !== window.location.origin || !routePath(destination.pathname) || !routePath(window.location.pathname)) return;
+      if (destination.origin !== window.location.origin || !isLandingOrLogin(destination.pathname) || !isLandingOrLogin(window.location.pathname)) return;
       if (destination.pathname === window.location.pathname) return;
 
       event.preventDefault();
@@ -576,16 +545,5 @@
       window.setTimeout(() => { window.location.assign(destination.href); }, 680);
     });
 
-    document.addEventListener('submit', event => {
-      const form = event.target;
-      if (!(form instanceof HTMLFormElement) || form.dataset.aqTransitionSubmitted === '1') return;
-      const action = new URL(form.action, window.location.href);
-      if (action.origin !== window.location.origin || !/(?:\/login|\/register)\/?$/.test(action.pathname)) return;
-      event.preventDefault();
-      form.dataset.aqTransitionSubmitted = '1';
-      try { sessionStorage.setItem(transitionKey, '1'); } catch (error) { /* transition still works without arrival state */ }
-      document.documentElement.classList.add('aq-transition-active', 'aq-transition-leaving');
-      window.setTimeout(() => form.requestSubmit(event.submitter || undefined), 640);
-    });
   }
 })();

@@ -15,6 +15,13 @@
         <dt>Last sign-in</dt><dd class="mb-0">{{ $user->last_login_at ? \App\Support\Fmt::dt($user->last_login_at) : '—' }}</dd>
       </dl>
     </div>
+    <div class="at-card mt-3">
+      <div class="card-head"><h2>My activity</h2></div>
+      @forelse($activity as $l)
+        <div class="px-3 py-2 border-top" style="border-color:var(--at-line)!important"><div class="fw-bold small">{{ $l->action }} <span class="fw-normal text-muted">{{ $l->subject_label }}</span></div><div class="small text-muted">@dt($l->created_at)</div></div>
+      @empty @include('partials.empty', ['icon' => 'bi-journal', 'title' => 'No activity yet']) @endforelse
+      <div class="p-3">{{ $activity->links() }}</div>
+    </div>
   </div>
 
   <div class="vstack gap-3">
@@ -22,10 +29,10 @@
       <h2 class="h6 mb-3">Edit profile</h2>
       <form method="post" action="{{ route('profile.update') }}" enctype="multipart/form-data" class="row g-3">
         @csrf @method('PUT')
-        <div class="col-md-6"><label class="form-label">Full name</label><input name="name" value="{{ old('name', $user->name) }}" class="form-control" required></div>
-        <div class="col-md-6"><label class="form-label">Username</label><input name="username" value="{{ old('username', $user->username) }}" class="form-control" required></div>
-        <div class="col-md-6"><label class="form-label">Email</label><input type="email" name="email" value="{{ old('email', $user->email) }}" class="form-control" required></div>
-        <div class="col-md-6"><label class="form-label">Contact number</label><input name="phone" value="{{ old('phone', $user->phone) }}" class="form-control"></div>
+        <div class="col-md-6"><label class="form-label">Full name</label><input name="name" autocomplete="name" value="{{ old('name', $user->name) }}" class="form-control" required></div>
+        <div class="col-md-6"><label class="form-label">Username</label><input name="username" autocomplete="username" value="{{ old('username', $user->username) }}" class="form-control" required></div>
+        <div class="col-md-6"><label class="form-label">Email</label><input type="email" name="email" autocomplete="email" value="{{ old('email', $user->email) }}" class="form-control" required></div>
+        <div class="col-md-6"><label class="form-label">Contact number</label><input name="phone" autocomplete="tel" value="{{ old('phone', $user->phone) }}" class="form-control"></div>
         <div class="col-12"><label class="form-label" for="avatar">Profile photo <span class="text-muted fw-normal">(JPG, PNG or WebP, max 2 MB)</span></label>
           <div class="profile-photo-control">@if($user->avatar_url)<img id="avatarFormPreview" src="{{ $user->avatar_url }}" class="at-avatar lg" alt="Current profile photo">@else<span id="avatarFormInitials" class="at-avatar lg">{{ $user->initials }}</span><img id="avatarFormPreview" class="at-avatar lg d-none" alt="Profile photo preview">@endif<input type="file" name="avatar" id="avatar" accept="image/png,image/jpeg,image/webp" class="form-control"></div></div>
         <div class="col-12 d-flex gap-2"><button class="btn btn-primary">Save changes</button>
@@ -61,14 +68,6 @@
           <div class="col-12"><button class="btn btn-primary">Send verification code</button></div>
         </form>
       @endif
-    </div>
-
-    <div class="at-card">
-      <div class="card-head"><h2>My activity</h2></div>
-      @forelse($activity as $l)
-        <div class="px-3 py-2 border-top" style="border-color:var(--at-line)!important"><div class="fw-bold small">{{ $l->action }} <span class="fw-normal text-muted">{{ $l->subject_label }}</span></div><div class="small text-muted">@dt($l->created_at)</div></div>
-      @empty @include('partials.empty', ['icon' => 'bi-journal', 'title' => 'No activity yet']) @endforelse
-      <div class="p-3">{{ $activity->links() }}</div>
     </div>
 
     @if($user->role === 'customer')

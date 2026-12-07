@@ -32,6 +32,7 @@
     $groups = ['Driver' => [
       ['driver.dashboard', 'bi-speedometer2', 'Delivery home', 'driver.access', 'driver.dashboard'],
       ['driver.scan', 'bi-truck', 'Deliveries', 'driver.access', 'driver.scan'],
+      ['support-chat.index', 'bi-chat-dots', 'Contact support', 'support.chat', 'support-chat.*'],
     ]];
   } else {
     $groups['Operations'][] = ['operations.orders.index', 'bi-receipt', 'Orders', 'orders.manage', 'operations.orders.*'];

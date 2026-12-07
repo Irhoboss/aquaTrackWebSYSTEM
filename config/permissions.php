@@ -21,7 +21,7 @@ return [
             'inventory.view', 'stock.move',
             'containers.view', 'inspections.record', 'support.chat', 'orders.manage',
         ],
-        'driver' => ['driver.access'],
+        'driver' => ['driver.access', 'support.chat'],
         'customer' => ['shop.view', 'support.chat'],
     ],
     // Abilities only the Owner has (documented for clarity; owner has '*'):

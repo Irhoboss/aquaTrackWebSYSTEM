@@ -12,30 +12,46 @@ class SupportChatController extends Controller
     {
         abort_unless($request->user()->can('support.chat'), 403);
 
-        $isCustomer = $request->user()->role === 'customer';
-        $customers = $isCustomer ? collect() : User::query()
-            ->where('role', 'customer')->where('is_active', true)->orderBy('name')->get();
-        $customer = $isCustomer
-            ? $request->user()
-            : $customers->firstWhere('id', (int) $request->query('customer'));
-        $messages = $customer
-            ? SupportMessage::with('sender:id,name,role')->where('user_id', $customer->id)->orderByDesc('id')->limit(100)->get()->reverse()->values()
-            : collect();
+        $role = $request->user()->role;
+        $isCustomer = $role === 'customer';
+        $isDriver = $role === 'driver';
+        $isAdmin = in_array($role, ['admin', 'owner'], true);
+        $isDirectChat = $request->boolean('dm') && !$isCustomer;
+        $isDirectInbox = !$isDirectChat && !$isCustomer && ($isDriver || $request->boolean('direct'));
+        $isSelfChat = !$isDirectChat && ($isCustomer || (!$isAdmin && !$isDirectInbox && $request->boolean('contact_support')));
+        $customers = collect();
+        $customer = null;
+
+        if ($isDirectChat || $isDirectInbox) {
+            $customers = $this->directContacts($request->user());
+            $customer = $isDirectChat ? $customers->firstWhere('id', (int) $request->query('contact')) : null;
+            $isDirectChat = $isDirectChat && $customer !== null;
+        } elseif (!$isCustomer && !$isSelfChat) {
+            $customers = User::query()->where('is_active', true)
+                ->when($isAdmin, fn ($query) => $query->whereIn('role', ['customer', 'staff', 'driver', 'manager']), fn ($query) => $query->where('role', 'customer'))
+                ->orderBy('name')->get();
+            $customer = $isAdmin
+                ? $customers->firstWhere('id', (int) $request->query('contact'))
+                : $customers->firstWhere('id', (int) $request->query('customer'));
+        }
+
+        if ($isSelfChat) $customer = $request->user();
+        $messages = $customer ? $this->conversation($request->user(), $customer, $isDirectChat) : collect();
 
         if ($isCustomer && $request->boolean('widget')) {
             return view('support-chat.widget', compact('customer', 'messages'));
         }
 
-        return view('support-chat.index', compact('customers', 'customer', 'messages', 'isCustomer'));
+        return view('support-chat.index', compact('customers', 'customer', 'messages', 'isCustomer', 'isDriver', 'isAdmin', 'isSelfChat', 'isDirectChat', 'isDirectInbox'));
     }
 
     public function updates(Request $request)
     {
         abort_unless($request->user()->can('support.chat'), 403);
-        $customer = $this->customerFor($request);
+        $isDirectChat = $request->boolean('dm') && $request->user()->role !== 'customer';
+        $customer = $isDirectChat ? $this->directContact($request) : $this->customerFor($request);
         $after = max(0, (int) $request->query('after', 0));
-        $messages = SupportMessage::with('sender:id,name,role')
-            ->where('user_id', $customer->id)->where('id', '>', $after)->orderBy('id')->limit(100)->get();
+        $messages = $this->conversation($request->user(), $customer, $isDirectChat, $after);
 
         return response()->json($messages->map(fn (SupportMessage $message) => $this->payload($message))->values());
     }
@@ -43,7 +59,8 @@ class SupportChatController extends Controller
     public function store(Request $request)
     {
         abort_unless($request->user()->can('support.chat'), 403);
-        $customer = $this->customerFor($request);
+        $isDirectChat = $request->boolean('dm') && $request->user()->role !== 'customer';
+        $customer = $isDirectChat ? $this->directContact($request) : $this->customerFor($request);
         $data = $request->validate(['body' => ['required', 'string', 'max:4000']]);
         SupportMessage::create([
             'user_id' => $customer->id,
@@ -52,16 +69,63 @@ class SupportChatController extends Controller
             'is_staff_reply' => $request->user()->role !== 'customer',
         ]);
 
-        $destination = $request->user()->role === 'customer'
-            ? ($request->boolean('widget') ? ['widget' => 1] : [])
-            : ['customer' => $customer->id];
+        if ($isDirectChat) {
+            $destination = ['dm' => 1, 'direct' => 1, 'contact' => $customer->id];
+        } elseif (in_array($request->user()->role, ['customer', 'driver'], true)) {
+            $destination = $request->boolean('widget') ? ['widget' => 1] : [];
+        } else {
+            $destination = in_array($request->user()->role, ['admin', 'owner'], true)
+                ? ['contact' => $customer->id]
+                : ($request->boolean('contact_support') ? ['contact_support' => 1] : ['customer' => $customer->id]);
+        }
 
         return redirect()->route('support-chat.index', $destination);
     }
 
+    private function directContacts(User $user)
+    {
+        $roles = match ($user->role) {
+            'driver' => ['staff', 'manager', 'admin', 'owner'],
+            'staff', 'manager' => ['driver', 'admin', 'owner'],
+            'admin', 'owner' => ['customer', 'staff', 'manager', 'driver', 'admin', 'owner'],
+            default => [],
+        };
+
+        return User::query()->where('is_active', true)->whereIn('role', $roles)
+            ->whereKeyNot($user->id)->orderBy('name')->get();
+    }
+
+    private function directContact(Request $request): User
+    {
+        return $this->directContacts($request->user())->firstWhere('id', $request->integer('contact'))
+            ?? abort(404);
+    }
+
+    private function conversation(User $user, User $contact, bool $direct, int $after = 0)
+    {
+        $query = SupportMessage::with('sender:id,name,role');
+        if ($direct) {
+            $query->where(fn ($messages) => $messages
+                ->where(fn ($pair) => $pair->where('user_id', $user->id)->where('sender_id', $contact->id))
+                ->orWhere(fn ($pair) => $pair->where('user_id', $contact->id)->where('sender_id', $user->id)));
+        } else {
+            $query->where('user_id', $contact->id);
+        }
+
+        return $query->where('id', '>', $after)->orderByDesc('id')->limit(100)->get()->reverse()->values();
+    }
+
     private function customerFor(Request $request): User
     {
-        if ($request->user()->role === 'customer') return $request->user();
+        $role = $request->user()->role;
+        if (in_array($role, ['customer', 'driver'], true)) return $request->user();
+
+        if (in_array($role, ['admin', 'owner'], true)) {
+            return User::query()->where('is_active', true)->whereIn('role', ['customer', 'staff', 'driver', 'manager'])
+                ->findOrFail($request->integer('contact'));
+        }
+
+        if ($request->boolean('contact_support')) return $request->user();
 
         return User::query()->where('role', 'customer')->where('is_active', true)
             ->findOrFail($request->integer('customer'));

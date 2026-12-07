@@ -11,7 +11,7 @@
   <script nonce="{{ request()->attributes->get('csp_nonce') }}">(function(){try{var t=localStorage.getItem('aq-theme');if(!t)t=matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';document.documentElement.dataset.theme=t}catch(e){}})()</script>
 </head>
 <body>
-  @include('partials.page-transition')
+  @if(request()->routeIs('login'))@include('partials.page-transition')@endif
   <a class="skip-link" href="#main-content">Skip to main content</a>
   @if(request()->routeIs('login', 'register'))
     <main class="login-screen" id="main-content" tabindex="-1">
