@@ -26,7 +26,7 @@
     }
 
     const sampleButton = document.querySelector('[data-container-sample]');
-    const containerForm = sampleButton ? .closest('[data-container-form]');
+    const containerForm = sampleButton?.closest('[data-container-form]');
     if (sampleButton && containerForm) {
         sampleButton.addEventListener('click', () => {
             const dateString = date => {
@@ -63,7 +63,7 @@
             });
             const assignedTo = containerForm.elements.namedItem('assigned_to');
             if (assignedTo instanceof HTMLSelectElement) {
-                assignedTo.value = [...assignedTo.options].find(option => option.value) ? .value || '';
+                assignedTo.value = [...assignedTo.options].find(option => option.value)?.value || '';
                 assignedTo.dispatchEvent(new Event('change', { bubbles: true }));
             }
             const status = containerForm.querySelector('[data-container-sample-status]');
@@ -90,8 +90,8 @@
         document.querySelectorAll('[data-auth-heading]').forEach(heading => {
             heading.hidden = heading.dataset.authHeading !== mode;
         });
-        authPanelContainer ? .classList.toggle('login-panel-register', mode === 'register');
-        document.title = `${mode === 'register' ? 'Register' : 'Sign in'} · AquaTrack`;
+        authPanelContainer?.classList.toggle('login-panel-register', mode === 'register');
+        document.title = `${mode === 'register' ? 'Register' : 'Sign in'} Â· AquaTrack`;
     };
     if (authTabs.length && authPanels.length) {
         authTabs.forEach(tab => tab.addEventListener('click', event => {
@@ -131,7 +131,7 @@
         try { localStorage.removeItem(cookieChoiceKey); } catch (e) {}
         document.cookie = `aq_essential_notice=; max-age=0; path=/; samesite=lax${location.protocol === 'https:' ? '; secure' : ''}`;
         showCookieNotice();
-        cookieNotice ? .querySelector('[data-cookie-dismiss]') ? .focus();
+        cookieNotice?.querySelector('[data-cookie-dismiss]')?.focus();
     }));
 
     function setTheme(theme) {
@@ -217,13 +217,17 @@
             });
             box.addEventListener('keydown', event => {
                 if (event.key === 'Backspace' && !box.value && boxes[index - 1]) boxes[index - 1].focus();
-                if (event.key === 'ArrowLeft' && boxes[index - 1]) { event.preventDefault();
-                    boxes[index - 1].focus(); }
-                if (event.key === 'ArrowRight' && boxes[index + 1]) { event.preventDefault();
-                    boxes[index + 1].focus(); }
+                if (event.key === 'ArrowLeft' && boxes[index - 1]) {
+                    event.preventDefault();
+                    boxes[index - 1].focus();
+                }
+                if (event.key === 'ArrowRight' && boxes[index + 1]) {
+                    event.preventDefault();
+                    boxes[index + 1].focus();
+                }
             });
             box.addEventListener('paste', event => {
-                const digits = (event.clipboardData ? .getData('text') || '').replace(/\D/g, '').slice(0, boxes.length - index);
+                const digits = (event.clipboardData?.getData('text') || '').replace(/\D/g, '').slice(0, boxes.length - index);
                 if (!digits) return;
                 event.preventDefault();
                 [...digits].forEach((digit, offset) => { boxes[index + offset].value = digit; });
@@ -243,7 +247,7 @@
             confirmForm = f;
             confirmSubmitter = e.submitter;
             const modalEl = document.getElementById('aqLogoutConfirmModal');
-            if (modalEl && window.bootstrap ? .Modal) {
+            if (modalEl && window.bootstrap?.Modal) {
                 bootstrap.Modal.getOrCreateInstance(modalEl).show();
             } else if (window.confirm('Sign out of AquaTrack?')) {
                 f.dataset.logoutConfirmed = '1';
@@ -263,7 +267,7 @@
                 confirmSubmitter = e.submitter;
                 const message = document.getElementById('aqConfirmMessage');
                 const modalEl = document.getElementById('aqConfirmModal');
-                if (message && modalEl && window.bootstrap ? .Modal) {
+                if (message && modalEl && window.bootstrap?.Modal) {
                     message.textContent = f.dataset.cancelConfirm;
                     const proceed = document.getElementById('aqConfirmProceed');
                     if (proceed) proceed.textContent = f.dataset.cancelLabel || 'Cancel order';
@@ -282,7 +286,7 @@
             confirmSubmitter = e.submitter;
             const message = document.getElementById('aqConfirmMessage');
             const modalEl = document.getElementById('aqConfirmModal');
-            if (message && modalEl && window.bootstrap ? .Modal) {
+            if (message && modalEl && window.bootstrap?.Modal) {
                 message.textContent = f.dataset.confirm;
                 const proceed = document.getElementById('aqConfirmProceed');
                 if (proceed) proceed.textContent = f.dataset.confirmLabel || 'Continue';
@@ -299,11 +303,15 @@
         if (f.dataset.confirmed === '1') delete f.dataset.confirmed;
         // loading indicator on submit buttons (not for downloads)
         const b = f.querySelector('button[type=submit]:not([data-no-loading])');
-        if (b && !f.dataset.noLoading) { setTimeout(() => { b.disabled = true;
-                b.classList.add('loading'); }, 0); }
+        if (b && !f.dataset.noLoading) {
+            setTimeout(() => {
+                b.disabled = true;
+                b.classList.add('loading');
+            }, 0);
+        }
     });
 
-    document.getElementById('aqConfirmProceed') ? .addEventListener('click', () => {
+    document.getElementById('aqConfirmProceed')?.addEventListener('click', () => {
         const form = confirmForm;
         const submitter = confirmSubmitter;
         confirmForm = null;
@@ -313,13 +321,13 @@
         bootstrap.Modal.getOrCreateInstance(document.getElementById('aqConfirmModal')).hide();
         form.requestSubmit(submitter || undefined);
     });
-    document.getElementById('aqConfirmModal') ? .addEventListener('hidden.bs.modal', () => {
+    document.getElementById('aqConfirmModal')?.addEventListener('hidden.bs.modal', () => {
         confirmForm = null;
         confirmSubmitter = null;
         const proceed = document.getElementById('aqConfirmProceed');
         if (proceed) proceed.textContent = 'Continue';
     });
-    document.getElementById('aqLogoutProceed') ? .addEventListener('click', () => {
+    document.getElementById('aqLogoutProceed')?.addEventListener('click', () => {
         const form = confirmForm;
         const submitter = confirmSubmitter;
         confirmForm = null;
@@ -329,17 +337,17 @@
         bootstrap.Modal.getOrCreateInstance(document.getElementById('aqLogoutConfirmModal')).hide();
         form.requestSubmit(submitter || undefined);
     });
-    document.getElementById('aqLogoutConfirmModal') ? .addEventListener('hidden.bs.modal', () => {
+    document.getElementById('aqLogoutConfirmModal')?.addEventListener('hidden.bs.modal', () => {
         confirmForm = null;
         confirmSubmitter = null;
     });
 
     const signedOutModal = document.getElementById('aqSignedOutModal');
-    if (signedOutModal && window.bootstrap ? .Modal) {
+    if (signedOutModal && window.bootstrap?.Modal) {
         bootstrap.Modal.getOrCreateInstance(signedOutModal).show();
     }
     const signedInModal = document.getElementById('aqSignedInModal');
-    if (signedInModal && window.bootstrap ? .Modal) {
+    if (signedInModal && window.bootstrap?.Modal) {
         bootstrap.Modal.getOrCreateInstance(signedInModal).show();
     }
 
@@ -348,9 +356,11 @@
         const b = e.target.closest('[data-copy]');
         if (!b) return;
         const el = document.querySelector(b.dataset.copy);
-        if (el) navigator.clipboard.writeText(el.textContent.trim()).then(() => { const t = b.textContent;
+        if (el) navigator.clipboard.writeText(el.textContent.trim()).then(() => {
+            const t = b.textContent;
             b.textContent = 'Copied';
-            setTimeout(() => b.textContent = t, 1500); });
+            setTimeout(() => b.textContent = t, 1500);
+        });
     });
 
     // Poll without overlapping requests.
@@ -367,8 +377,10 @@
                     if (r.status === 401 || r.status === 419) { location.reload(); return; }
                     if (!r.ok) throw new Error('Live request failed');
                     handler(await r.json());
-                } catch (err) { onError(err); } finally { clearTimeout(timeout);
-                    busy = false; }
+                } catch (err) { onError(err); } finally {
+                    clearTimeout(timeout);
+                    busy = false;
+                }
             };
             run();
             return setInterval(run, ms);
@@ -402,7 +414,7 @@
     const unreadBadge = document.getElementById('unreadBadge');
     if (unreadBadge) {
         unreadBadge.dataset.count = unreadBadge.hidden ? '0' : unreadBadge.textContent.replace(/\D/g, '');
-        unreadBadge.closest('.at-bell') ? .classList.toggle('has-unread', !unreadBadge.hidden);
+        unreadBadge.closest('.at-bell')?.classList.toggle('has-unread', !unreadBadge.hidden);
         const refreshUnread = async() => {
             try {
                 const response = await fetch(unreadBadge.dataset.summaryUrl, { headers: { 'Accept': 'application/json', 'X-Requested-With': 'XMLHttpRequest' }, credentials: 'same-origin' });
@@ -412,10 +424,10 @@
                 const previous = Number(unreadBadge.dataset.count || 0);
                 unreadBadge.hidden = data.unread_count < 1;
                 unreadBadge.dataset.count = String(data.unread_count);
-                unreadBadge.closest('.at-bell') ? .classList.toggle('has-unread', data.unread_count > 0);
+                unreadBadge.closest('.at-bell')?.classList.toggle('has-unread', data.unread_count > 0);
                 if (data.unread_count > previous) {
-                    unreadBadge.closest('.at-bell') ? .classList.remove('notification-arrived');
-                    requestAnimationFrame(() => unreadBadge.closest('.at-bell') ? .classList.add('notification-arrived'));
+                    unreadBadge.closest('.at-bell')?.classList.remove('notification-arrived');
+                    requestAnimationFrame(() => unreadBadge.closest('.at-bell')?.classList.add('notification-arrived'));
                 }
             } catch (e) { /* retry on the next interval */ }
         };
@@ -429,7 +441,7 @@
         const transitionKey = 'aq-page-transition';
         const transitionPercent = pageTransition.querySelector('.aq-transition-percent');
         const ocean = pageTransition.querySelector('.aq-ocean-canvas');
-        const oceanContext = ocean ? .getContext('2d', { alpha: true });
+        const oceanContext = ocean?.getContext('2d', { alpha: true });
         if (ocean && oceanContext) {
             let oceanWidth = 0;
             let oceanHeight = 0;
@@ -620,12 +632,14 @@
         };
 
         let arriving = false;
-        try { arriving = sessionStorage.getItem(transitionKey) === '1';
-            sessionStorage.removeItem(transitionKey); } catch (error) { /* storage can be disabled */ }
-        const navEntry = performance.getEntriesByType ? .('navigation') ? .[0];
+        try {
+            arriving = sessionStorage.getItem(transitionKey) === '1';
+            sessionStorage.removeItem(transitionKey);
+        } catch (error) { /* storage can be disabled */ }
+        const navEntry = performance.getEntriesByType?.('navigation')?.[0];
         const referrer = (() => { try { return new URL(document.referrer); } catch (error) { return null; } })();
-        const cameFromAquaTrack = referrer ? .origin === window.location.origin && isLandingOrLogin(referrer.pathname);
-        if (arriving && isLandingOrLogin(window.location.pathname) && (cameFromAquaTrack || navEntry ? .type === 'back_forward')) showArrival();
+        const cameFromAquaTrack = referrer?.origin === window.location.origin && isLandingOrLogin(referrer.pathname);
+        if (arriving && isLandingOrLogin(window.location.pathname) && (cameFromAquaTrack || navEntry?.type === 'back_forward')) showArrival();
         window.addEventListener('pageshow', event => {
             if (event.persisted) showArrival();
         });

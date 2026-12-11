@@ -1,4 +1,4 @@
-<div class="aq-water-bottle {{ $bottleClass ?? '' }}" role="img" aria-label="{{ ($label ?? 'JAL Natural Mineral Water') . ' bottle illustration' }}">
+<div class="aq-water-bottle {{ $bottleClass ?? '' }}" role="img" aria-label="{{ ($label ?? 'Philzen Natural Mineral Water') . ' bottle illustration' }}">
   <span class="aq-bottle-cap" aria-hidden="true"></span>
   <span class="aq-bottle-neck" aria-hidden="true"></span>
   <span class="aq-bottle-body" aria-hidden="true">
@@ -11,6 +11,6 @@
       </span>
     </span>
     <span class="aq-bottle-shine" aria-hidden="true"></span>
-    <span class="aq-bottle-label"><svg class="aq-bottle-mountains" viewBox="0 0 64 16" focusable="false" aria-hidden="true"><path d="M2 14 15 2l9 9 8-8 15 11H2Z"></path><path d="m31 14 9-9 14 9H31Z"></path></svg><strong>JAL</strong><small>Natural Mineral Water</small></span>
+    <span class="aq-bottle-label"><svg class="aq-bottle-mountains" viewBox="0 0 64 16" focusable="false" aria-hidden="true"><path d="M2 14 15 2l9 9 8-8 15 11H2Z"></path><path d="m31 14 9-9 14 9H31Z"></path></svg><strong>PHILZEN</strong><small>Natural Mineral Water</small></span>
   </span>
 </div>

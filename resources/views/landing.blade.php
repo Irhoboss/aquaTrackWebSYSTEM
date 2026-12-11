@@ -47,9 +47,9 @@
         </div>
         <div class="landing-visual" aria-label="AquaTrack water service illustration">
           <div class="landing-orbit orbit-a"></div><div class="landing-orbit orbit-b"></div>
-          <div class="landing-glass landing-water-card">
+          <div class="landing-glass landing-water-card aq-tilt-card" data-tilt-card>
             <div class="landing-water-top"><span><i class="bi bi-droplet-fill"></i> AQUATRACK WATER</span><span class="landing-live"><i></i> STATION MONITORING</span></div>
-            <div class="landing-bottle-scene">@include('partials.water-bottle', ['bottleClass' => 'landing-hero-bottle', 'label' => 'JAL Natural Mineral Water'])<div class="landing-water-ripple ripple-one"></div><div class="landing-water-ripple ripple-two"></div></div>
+            <div class="landing-bottle-scene">@include('partials.water-bottle', ['bottleClass' => 'landing-hero-bottle', 'label' => 'Philzen Natural Mineral Water'])<div class="landing-water-ripple ripple-one"></div><div class="landing-water-ripple ripple-two"></div></div>
             <div class="landing-water-foot"><span><i class="bi bi-check-circle-fill"></i> Your water, on your schedule</span><i class="bi bi-arrow-up-right-circle"></i></div>
           </div>
           <div class="landing-float landing-float-quality"><span class="landing-float-icon"><i class="bi bi-activity"></i></span><span><b>Quality insights</b><small>Clear, useful readings</small></span></div>
@@ -92,7 +92,7 @@
 
     <section class="landing-about landing-section" id="about">
       <div class="landing-about-art">
-        <div class="landing-about-ring">@include('partials.water-bottle', ['bottleClass' => 'landing-about-bottle', 'label' => 'JAL Natural Mineral Water'])</div>
+        <div class="landing-about-ring">@include('partials.water-bottle', ['bottleClass' => 'landing-about-bottle', 'label' => 'Philzen Natural Mineral Water'])</div>
         <div class="landing-stat landing-stat-one"><strong>1</strong><span>simple place<br>to manage orders</span></div>
         <div class="landing-stat landing-stat-two"><i class="bi bi-graph-up-arrow"></i><span>Water quality<br>insights</span></div>
       </div>
@@ -120,7 +120,7 @@
       <div class="landing-product-grid">
         @forelse($products as $product)
           <article class="landing-product landing-glass aq-tilt-card" data-tilt-card>
-            <div class="landing-product-art{{ $product->image_path ? '' : ' has-water-bottle' }}">@if($product->image_path)<img src="{{ asset($product->image_path) }}" alt="{{ $product->name }}">@else @include('partials.water-bottle', ['bottleClass' => 'landing-product-bottle', 'label' => 'JAL Natural Mineral Water']) @endif</div>
+            <div class="landing-product-art{{ $product->image_path ? '' : ' has-water-bottle' }}">@if($product->image_path)<img src="{{ asset($product->image_path) }}" alt="{{ $product->name }}">@else @include('partials.water-bottle', ['bottleClass' => 'landing-product-bottle', 'label' => 'Philzen Natural Mineral Water']) @endif</div>
             <div class="landing-product-info"><span class="landing-product-unit">{{ $product->unit }}</span><h3>{{ $product->name }}</h3><p>{{ \Illuminate\Support\Str::limit($product->description ?: 'Available from your local AquaTrack station.', 78) }}</p><div class="landing-product-bottom"><strong>₱{{ number_format($product->price, 2) }}</strong><a href="{{ route('login') }}" aria-label="Sign in to order {{ $product->name }}"><i class="bi bi-arrow-up-right"></i></a></div></div>
           </article>
         @empty

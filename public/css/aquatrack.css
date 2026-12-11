@@ -4026,8 +4026,10 @@ body {
 .landing-bottle-scene {
     position: relative;
     display: grid;
+    width: 100%;
     height: 340px;
     place-items: center;
+    place-content: center;
     overflow: hidden;
     margin: 12px 0;
     border: 1px solid rgba(255, 255, 255, .5);
@@ -6022,6 +6024,26 @@ a,
     transform: none;
 }
 
+.login-art-card.aq-tilt-card,
+.at-hero.aq-tilt-card,
+.landing-water-card.aq-tilt-card {
+    transform: perspective(900px) rotateX(var(--tilt-x, 0deg)) rotateY(var(--tilt-y, 0deg)) translateY(var(--tilt-lift, 0px)) rotateZ(0deg);
+    transform-style: preserve-3d;
+    transition: transform .28s cubic-bezier(.2, .8, .2, 1), box-shadow .28s ease;
+    will-change: transform;
+}
+
+.login-art-card.aq-tilt-card,
+.landing-water-card.aq-tilt-card {
+    animation: none!important;
+}
+
+.login-art-card.aq-tilt-card.is-tilting,
+.at-hero.aq-tilt-card.is-tilting,
+.landing-water-card.aq-tilt-card.is-tilting {
+    --tilt-lift: -7px;
+}
+
 .aq-tilt-card {
     transform: perspective(900px) rotateX(var(--tilt-x, 0deg)) rotateY(var(--tilt-y, 0deg)) translateY(var(--tilt-lift, 0px));
     transform-style: preserve-3d;
@@ -6605,7 +6627,10 @@ body.dashboard-glass-page .at-main>.row {
     --bs-gutter-x: 1rem;
     --bs-gutter-y: 1rem;
 }
-body.dashboard-glass-page .at-card.h-100 { min-height:100%; }
+
+body.dashboard-glass-page .at-card.h-100 {
+    min-height: 100%;
+}
 
 body.dashboard-glass-page .at-tile,
 body.dashboard-glass-page .at-qa {
@@ -7590,8 +7615,11 @@ body.dashboard-glass-page .at-card a:not(.btn):hover {
     top: 52%;
     left: 50%;
     display: grid;
-    min-width: 120px;
+    width: 142px;
+    min-width: 142px;
+    max-width: 142px;
     justify-items: center;
+    align-items: center;
     gap: 1px;
     padding: 7px 13px 8px;
     border: 1px solid rgba(255, 255, 255, .96);
@@ -7612,14 +7640,17 @@ body.dashboard-glass-page .at-card a:not(.btn):hover {
 }
 
 .aq-bottle-label strong {
-    max-width: 150px;
-    overflow: hidden;
+    width: 100%;
+    max-width: 100%;
+    overflow: visible;
     color: #d61942;
-    font-size: 2rem;
-    font-weight: 850;
-    letter-spacing: -.1em;
-    line-height: .98;
-    text-overflow: ellipsis;
+    font-size: 1.58rem;
+    font-weight: 900;
+    letter-spacing: 0;
+    line-height: 1;
+    text-align: center;
+    white-space: nowrap;
+    text-overflow: clip;
 }
 
 .aq-bottle-label small {
@@ -7645,13 +7676,14 @@ body.dashboard-glass-page .at-card a:not(.btn):hover {
 }
 
 .landing-hero-bottle {
+    --bottle-scale: .92;
     z-index: 2;
-    margin-top: 13px;
+    margin: 13px auto 0;
     animation: aq-bottle-float 3.6s ease-in-out infinite;
 }
 
 .landing-about-bottle {
-    --bottle-scale: .9;
+    --bottle-scale: .84;
     filter: drop-shadow(0 14px 20px rgba(15, 118, 110, .13));
     animation: aq-bottle-float 4.6s ease-in-out -1.3s infinite;
 }
@@ -7712,8 +7744,14 @@ body.dashboard-glass-page .at-card a:not(.btn):hover {
 }
 
 @media(max-width:760px) {
-    .landing-about-bottle {
+    .landing-bottle-scene {
+        height: 300px;
+    }
+    .landing-hero-bottle {
         --bottle-scale: .82;
+    }
+    .landing-about-bottle {
+        --bottle-scale: .76;
     }
 }
 

@@ -7,7 +7,7 @@
 <div class="row g-3 mb-3">
   @if($can)
   <div class="col-lg-5">
-    <div class="at-hero h-100" id="hero">
+    <div class="at-hero h-100 aq-tilt-card" id="hero" data-tilt-card>
       <div class="small fw-bold opacity-75">Latest pH reading</div>
       <div class="d-flex align-items-end gap-3 my-2">
         <div class="big" id="latestPh">{{ $stats['latest']['ph'] ?? '—' }}</div>
