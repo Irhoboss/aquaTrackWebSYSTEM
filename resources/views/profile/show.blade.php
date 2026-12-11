@@ -3,7 +3,7 @@
 @section('content')
 <div class="profile-layout">
   <div>
-    <div class="at-card card-body-pad text-center">
+    <div class="at-card card-body-pad text-center profile-summary">
       @if($user->avatar_url)<img id="avatarPreview" src="{{ $user->avatar_url }}" class="at-avatar lg mb-3" alt="Profile photo">
       @else<span id="avatarInitials" class="at-avatar lg mb-3">{{ $user->initials }}</span><img id="avatarPreview" class="at-avatar lg mb-3 d-none" alt="Profile photo preview">@endif
       <h2 class="h5 mb-0 profile-name">{{ $user->name }}</h2>
@@ -15,16 +15,16 @@
         <dt>Last sign-in</dt><dd class="mb-0">{{ $user->last_login_at ? \App\Support\Fmt::dt($user->last_login_at) : '—' }}</dd>
       </dl>
     </div>
-    <div class="at-card mt-3">
+    <div class="at-card mt-3 profile-activity">
       <div class="card-head"><h2>My activity</h2></div>
       @forelse($activity as $l)
         <div class="px-3 py-2 border-top" style="border-color:var(--at-line)!important"><div class="fw-bold small">{{ $l->action }} <span class="fw-normal text-muted">{{ $l->subject_label }}</span></div><div class="small text-muted">@dt($l->created_at)</div></div>
       @empty @include('partials.empty', ['icon' => 'bi-journal', 'title' => 'No activity yet']) @endforelse
-      <div class="p-3">{{ $activity->links() }}</div>
+      <div class="p-3 profile-pagination">{{ $activity->links() }}</div>
     </div>
   </div>
 
-  <div class="vstack gap-3">
+  <div class="vstack gap-3 profile-settings">
     <div class="at-card card-body-pad">
       <h2 class="h6 mb-3">Edit profile</h2>
       <form method="post" action="{{ route('profile.update') }}" enctype="multipart/form-data" class="row g-3">

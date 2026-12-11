@@ -11,8 +11,8 @@
                 const bounds = card.getBoundingClientRect();
                 const x = (event.clientX - bounds.left) / bounds.width;
                 const y = (event.clientY - bounds.top) / bounds.height;
-                card.style.setProperty('--tilt-x', `${(0.5 - y) * 8}deg`);
-                card.style.setProperty('--tilt-y', `${(x - 0.5) * 8}deg`);
+                card.style.setProperty('--tilt-x', `${(0.5 - y) * 5}deg`);
+                card.style.setProperty('--tilt-y', `${(x - 0.5) * 5}deg`);
                 card.classList.add('is-tilting');
             }, { passive: true });
             const resetTilt = () => {
@@ -23,6 +23,32 @@
             card.addEventListener('pointerleave', resetTilt);
             card.addEventListener('pointercancel', resetTilt);
         });
+    }
+
+    const appMain = document.querySelector('.at-main');
+    if (appMain && matchMedia('(pointer:fine)').matches) {
+        let spotlightFrame = 0;
+        window.addEventListener('pointermove', event => {
+            if (root.dataset.theme !== 'dark' || spotlightFrame) return;
+            spotlightFrame = requestAnimationFrame(() => {
+                appMain.style.setProperty('--cursor-x', `${event.clientX}px`);
+                appMain.style.setProperty('--cursor-y', `${event.clientY}px`);
+                spotlightFrame = 0;
+            });
+        }, { passive: true });
+    }
+
+    const revealItems = document.querySelectorAll('[data-scroll-reveal]');
+    if (revealItems.length && 'IntersectionObserver' in window && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        revealItems.forEach(item => item.classList.add('aq-scroll-reveal'));
+        const revealObserver = new IntersectionObserver(entries => {
+            entries.forEach(entry => {
+                if (!entry.isIntersecting) return;
+                entry.target.classList.add('is-revealed');
+                revealObserver.unobserve(entry.target);
+            });
+        }, { threshold: 0.12 });
+        revealItems.forEach(item => revealObserver.observe(item));
     }
 
     const sampleButton = document.querySelector('[data-container-sample]');

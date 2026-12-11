@@ -2,7 +2,9 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\{Order, Product};
+use App\Models\Order;
+use App\Models\Product;
+use App\Services\OrderNotificationService;
 use App\Support\Setting;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -33,6 +35,7 @@ class StorefrontController extends Controller
         [$lines, $subtotal] = $this->cartLines();
         $deliveryFee = (float) Setting::get('delivery_fee', 0);
         $total = $subtotal + $deliveryFee;
+
         return view('storefront.cart', compact('lines', 'subtotal', 'deliveryFee', 'total'));
     }
 
@@ -47,6 +50,7 @@ class StorefrontController extends Controller
         }
         $cart[$product->id] = $quantity;
         $request->session()->put('aq_cart', $cart);
+
         return back()->with('success', "{$product->name} added to your cart.");
     }
 
@@ -62,6 +66,7 @@ class StorefrontController extends Controller
             $cart[$product->id] = (int) $data['quantity'];
             $request->session()->put('aq_cart', $cart);
         }
+
         return back()->with('success', 'Cart quantity updated.');
     }
 
@@ -70,16 +75,20 @@ class StorefrontController extends Controller
         $cart = $request->session()->get('aq_cart', []);
         unset($cart[$product->id]);
         $request->session()->put('aq_cart', $cart);
+
         return back()->with('success', 'Item removed from your cart.');
     }
 
     public function checkout(Request $request)
     {
         [$lines, $subtotal] = $this->cartLines();
-        if (!$lines) return redirect()->route('cart.index')->with('warning', 'Add an item to your cart before checkout.');
+        if (! $lines) {
+            return redirect()->route('cart.index')->with('warning', 'Add an item to your cart before checkout.');
+        }
         $deliveryFee = (float) Setting::get('delivery_fee', 0);
         $total = $subtotal + $deliveryFee;
         $user = $request->user();
+
         return view('storefront.checkout', compact('lines', 'subtotal', 'deliveryFee', 'total', 'user'));
     }
 
@@ -101,14 +110,16 @@ class StorefrontController extends Controller
         }
         unset($data['delivery_fee_quote'], $data['pricing_acknowledged']);
         $cart = $request->session()->get('aq_cart', []);
-        if (!$cart) return redirect()->route('cart.index')->with('warning', 'Add an item to your cart before checkout.');
+        if (! $cart) {
+            return redirect()->route('cart.index')->with('warning', 'Add an item to your cart before checkout.');
+        }
 
         $order = DB::transaction(function () use ($cart, $data, $request, $deliveryFee) {
             $products = Product::whereIn('id', array_keys($cart))->lockForUpdate()->get()->keyBy('id');
             $total = 0;
             foreach ($cart as $id => $quantity) {
                 $product = $products->get($id);
-                if (!$product || !$product->is_active || $quantity > $product->stock) {
+                if (! $product || ! $product->is_active || $quantity > $product->stock) {
                     throw ValidationException::withMessages(['cart' => 'Stock changed while you were checking out. Review your cart and try again.']);
                 }
                 $total += (float) $product->price * (int) $quantity;
@@ -135,10 +146,14 @@ class StorefrontController extends Controller
                     'subtotal' => (float) $product->price * $quantity,
                 ]);
             }
+
+            OrderNotificationService::orderPlaced($order);
+
             return $order;
         });
 
         $request->session()->forget('aq_cart');
+
         return redirect()->route('orders.show', $order)
             ->with('success', "Order {$order->order_number} placed successfully.")
             ->with('order_placed', ['id' => $order->id, 'number' => $order->order_number]);
@@ -153,25 +168,61 @@ class StorefrontController extends Controller
         }
 
         if ($search = trim((string) $request->query('q'))) {
-            $query->where('order_number', 'like', '%' . $search . '%');
+            $query->where('order_number', 'like', '%'.$search.'%');
         }
 
         $orders = $query->latest()->paginate(10)->withQueryString();
+
         return view('storefront.orders', compact('orders'));
     }
 
     public function showOrder(Request $request, Order $order)
     {
         abort_unless($order->user_id === $request->user()->id, 404);
-        $order->load('items');
-        return view('storefront.order', compact('order'));
+        $order->load('items', 'rider', 'assignedRider');
+        $monthStart = now()->startOfMonth();
+        $nextMonthStart = $monthStart->copy()->addMonth();
+        $orderHistory = [
+            'pastOrders' => Order::where('user_id', $request->user()->id)
+                ->where('id', '!=', $order->id)
+                ->count(),
+            'refillsThisMonth' => DB::table('order_items')
+                ->join('orders', 'orders.id', '=', 'order_items.order_id')
+                ->where('orders.user_id', $request->user()->id)
+                ->where('orders.status', 'delivered')
+                ->whereNotNull('orders.delivered_at')
+                ->where('orders.delivered_at', '>=', $monthStart)
+                ->where('orders.delivered_at', '<', $nextMonthStart)
+                ->sum('order_items.quantity'),
+        ];
+
+        $trackingRider = $order->assignedRider
+            ?? ($order->rider?->role === 'driver' ? $order->rider : null);
+
+        return view('storefront.order', compact('order', 'orderHistory', 'trackingRider'));
     }
 
     public function receipt(Request $request, Order $order)
     {
         abort_unless($order->user_id === $request->user()->id, 404);
         $order->load('items');
-        return view('storefront.receipt', compact('order'));
+
+        return view('storefront.receipt', [
+            'order' => $order,
+            'customerReceipt' => true,
+            'receiptBackUrl' => route('orders.show', $order),
+        ]);
+    }
+
+    public function staffReceipt(Order $order)
+    {
+        $order->load('items');
+
+        return view('storefront.receipt', [
+            'order' => $order,
+            'customerReceipt' => false,
+            'receiptBackUrl' => route('operations.orders.index'),
+        ]);
     }
 
     private function cartLines(): array
@@ -182,13 +233,18 @@ class StorefrontController extends Controller
         $total = 0;
         foreach ($cart as $id => $quantity) {
             $product = $products->get($id);
-            if (!$product) continue;
+            if (! $product) {
+                continue;
+            }
             $quantity = min((int) $quantity, (int) $product->stock);
-            if ($quantity < 1) continue;
+            if ($quantity < 1) {
+                continue;
+            }
             $subtotal = (float) $product->price * $quantity;
             $total += $subtotal;
             $lines[] = ['product' => $product, 'quantity' => $quantity, 'subtotal' => $subtotal];
         }
+
         return [$lines, $total];
     }
 }

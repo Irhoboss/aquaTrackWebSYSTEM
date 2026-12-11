@@ -38,6 +38,7 @@ php artisan storage:link
 php artisan serve --host=0.0.0.0        # LAN access so the ESP32 can reach it
 php artisan schedule:work               # second terminal: offline-sensor / stock / inspection alert checks
 ```
+When upgrading an older install, the sensor migration keeps the original readings table as `readings_legacy_archive` and copies its records into the current schema.
 `migrate --seed` creates the owner account and prints the **ESP32 device token once** — copy it.
 Delete Laravel's sample tests in `tests/` (they do not know about the login redirect).
 
@@ -58,7 +59,6 @@ Permissions live in **one file**: `config/permissions.php` (role → abilities).
 | pH monitoring & history | yes | yes | no | no |
 | Alerts: view / acknowledge+resolve | yes / yes | yes / yes | own types / no | no |
 | Inventory view / manage / stock moves | yes | yes | view + stock moves | no |
-| Suppliers | yes | yes | no | no |
 | Containers view / manage / inspections | yes | yes | view + inspections | scan QR; toggle available/in use |
 | Staff attendance | report | report | own check-in/out + history | no |
 | Orders | full | manage | process status | scan QR; complete/retry delivery |

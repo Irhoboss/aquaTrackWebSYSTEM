@@ -6,7 +6,7 @@
   $waterY = 151 - (int) round($fill * 1.28);
   $clipId = 'order-jar-'.$order->id;
 @endphp
-<div class="order-tracker" role="group" aria-label="Order progress: {{ $order->status_label }}, {{ $fill }} percent complete">
+<div class="order-tracker order-tracker-glass" role="group" aria-label="Order progress: {{ $order->status_label }}, {{ $fill }} percent complete">
   <div class="order-jar" role="img" aria-label="Water jar {{ $fill }} percent full">
     <svg viewBox="0 0 120 180" aria-hidden="true" focusable="false">
       <defs>
@@ -31,7 +31,7 @@
   </div>
   <ol class="order-progress">
     @foreach($steps as $index => $label)
-      <li class="order-progress-step {{ $index < $currentStep ? 'is-complete' : '' }} {{ $index === $currentStep ? 'is-current' : '' }}" aria-label="{{ $label }}" title="{{ $label }}">
+      <li class="order-progress-step {{ $index < $currentStep ? 'is-complete' : '' }} {{ $index === $currentStep ? 'is-current' : '' }}" aria-label="{{ $label }}" @if($index === $currentStep) aria-current="step" @endif title="{{ $label }}">
         <span class="order-progress-icon" aria-hidden="true"><i class="bi {{ $icons[$index] }}"></i></span>
         <span class="order-progress-label">{{ $label }}</span>
       </li>

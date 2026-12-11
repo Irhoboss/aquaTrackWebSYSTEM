@@ -1,8 +1,26 @@
 <?php
 
-use App\Http\Controllers\{AlertController, AuditController, AuthController, ContainerController, DashboardController,
-    AttendanceController, DriverController, LegalController, MonitoringController, NotificationController, OrderManagementController, ProfileController, ReportController, StorefrontController, SupportChatController,
-    SettingController, SupplierController, UserController};
+use App\Http\Controllers\AlertController;
+use App\Http\Controllers\AttendanceController;
+use App\Http\Controllers\AuditController;
+use App\Http\Controllers\AuthController;
+use App\Http\Controllers\ContainerController;
+use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\DriverController;
+use App\Http\Controllers\LegalController;
+use App\Http\Controllers\MonitoringController;
+use App\Http\Controllers\NotificationController;
+use App\Http\Controllers\OrderManagementController;
+use App\Http\Controllers\ProfileController;
+use App\Http\Controllers\ReportController;
+use App\Http\Controllers\SettingController;
+use App\Http\Controllers\StorefrontController;
+use App\Http\Controllers\SupportChatController;
+use App\Http\Controllers\UserController;
+use App\Models\Product;
+use App\Models\Reading;
+use App\Support\Setting;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/privacy-policy', [LegalController::class, 'privacy'])->name('legal.privacy');
@@ -11,17 +29,17 @@ Route::get('/refund-policy', [LegalController::class, 'refunds'])->name('legal.r
 Route::get('/cookie-policy', [LegalController::class, 'cookies'])->name('legal.cookies');
 
 Route::get('/', function () {
-    $products = \App\Models\Product::query()
+    $products = Product::query()
         ->where('is_active', true)
         ->where('stock', '>', 0)
         ->orderBy('name')
         ->take(4)
         ->get();
 
-    $latestReading = \App\Models\Reading::query()->latest('measured_at')->first();
-    $phMin = (float) \App\Support\Setting::get('ph_min');
-    $phMax = (float) \App\Support\Setting::get('ph_max');
-    $customerFeedback = \Illuminate\Support\Facades\DB::table('feedback')
+    $latestReading = Reading::query()->latest('measured_at')->first();
+    $phMin = (float) Setting::get('ph_min');
+    $phMax = (float) Setting::get('ph_max');
+    $customerFeedback = DB::table('feedback')
         ->join('users', 'users.id', '=', 'feedback.user_id')
         ->whereNotNull('feedback.comment')
         ->where('feedback.comment', '!=', '')
@@ -70,14 +88,17 @@ Route::middleware(['auth', 'active'])->group(function () {
     Route::middleware('can:driver.access')->prefix('driver')->name('driver.')->group(function () {
         Route::get('/', [DriverController::class, 'index'])->name('dashboard');
         Route::get('/scan', [DriverController::class, 'scan'])->name('scan');
+        Route::get('/orders/{order}/receipt', [DriverController::class, 'receipt'])->name('orders.receipt');
         Route::post('/scan/order', [DriverController::class, 'updateOrder'])->name('scan.order');
         Route::post('/scan/container', [DriverController::class, 'updateContainer'])->name('scan.container');
     });
 
     Route::middleware('can:orders.manage')->prefix('orders/manage')->name('operations.orders.')->group(function () {
         Route::get('/', [OrderManagementController::class, 'index'])->name('index');
+        Route::get('/{order}/receipt', [StorefrontController::class, 'staffReceipt'])->name('receipt');
         Route::patch('/{order}/status', [OrderManagementController::class, 'update'])->name('status');
     });
+    Route::middleware('can:orders.assign_driver')->patch('/orders/manage/{order}/rider', [OrderManagementController::class, 'assignRider'])->name('operations.orders.rider');
 
     // Profile (everyone)
     Route::get('/profile', [ProfileController::class, 'show'])->name('profile.show');
@@ -117,17 +138,6 @@ Route::middleware(['auth', 'active'])->group(function () {
     Route::middleware('can:alerts.manage')->group(function () {
         Route::post('/alerts/{alert}/acknowledge', [AlertController::class, 'acknowledge'])->name('alerts.acknowledge');
         Route::post('/alerts/{alert}/resolve', [AlertController::class, 'resolve'])->name('alerts.resolve');
-    });
-
-    // Suppliers
-    Route::middleware('can:suppliers.manage')->group(function () {
-        Route::get('/suppliers', [SupplierController::class, 'index'])->name('suppliers.index');
-        Route::get('/suppliers/create', [SupplierController::class, 'create'])->name('suppliers.create');
-        Route::post('/suppliers', [SupplierController::class, 'store'])->name('suppliers.store');
-        Route::get('/suppliers/{supplier}', [SupplierController::class, 'show'])->name('suppliers.show');
-        Route::get('/suppliers/{supplier}/edit', [SupplierController::class, 'edit'])->name('suppliers.edit');
-        Route::put('/suppliers/{supplier}', [SupplierController::class, 'update'])->name('suppliers.update');
-        Route::delete('/suppliers/{supplier}', [SupplierController::class, 'destroy'])->name('suppliers.destroy');
     });
 
     // Containers

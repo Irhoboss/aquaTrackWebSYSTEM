@@ -8,7 +8,6 @@
     ],
     'Operations' => [
       ['attendance.index', 'bi-calendar-check', 'Attendance', 'attendance.view', 'attendance.*'],
-      ['suppliers.index', 'bi-truck', 'Suppliers', 'suppliers.manage', 'suppliers.*'],
       ['containers.index', 'bi-bucket', 'Containers', 'containers.view', 'containers.*'],
     ],
     'Insights' => [

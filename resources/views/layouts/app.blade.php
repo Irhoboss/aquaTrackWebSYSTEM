@@ -50,12 +50,12 @@
           @forelse($navNotifications as $n)
             <form method="post" action="{{ route('notifications.read', $n) }}?go=1" data-no-loading="1">@csrf
               <button class="dropdown-item text-wrap d-flex gap-2 align-items-start {{ $n->read_at ? 'opacity-75' : '' }}">
-                <span class="dot {{ $n->read_at ? '' : 'on' }} mt-2 flex-shrink-0"></span>
-                <span><span class="d-block fw-bold">{{ $n->title }}</span><span class="d-block small text-muted">{{ \Illuminate\Support\Str::limit($n->body, 80) }}</span><span class="small text-muted">@dt($n->created_at)</span></span>
+                <span class="notification-menu-icon {{ $n->read_at ? '' : 'unread' }}" aria-hidden="true"><i class="bi {{ $n->icon }}"></i></span>
+                <span class="notification-menu-copy"><span class="d-block fw-bold">{{ $n->title }}</span><span class="d-block small text-muted">{{ \Illuminate\Support\Str::limit($n->body, 80) }}</span><span class="small text-muted">@dt($n->created_at)</span></span>
               </button>
             </form>
           @empty
-            <div class="empty py-3"><i class="bi bi-bell-slash"></i>You are all caught up.</div>
+            <div class="notification-menu-empty"><i class="bi bi-bell-slash" aria-hidden="true"></i><strong>No notifications yet</strong><span>Order updates and system alerts will appear here.</span></div>
           @endforelse
           <a class="dropdown-item text-center fw-bold mt-1" href="{{ route('notifications.index') }}">View all notifications</a>
         </div>

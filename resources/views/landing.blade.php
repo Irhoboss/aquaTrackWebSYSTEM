@@ -12,6 +12,7 @@
   <script nonce="{{ request()->attributes->get('csp_nonce') }}">(function(){try{var t=localStorage.getItem('aq-theme');if(!t)t=matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';document.documentElement.dataset.theme=t}catch(e){}})()</script>
 </head>
 <body class="landing-page">
+  <div class="landing-scroll-progress" data-scroll-progress aria-hidden="true"></div>
   @include('partials.page-transition')
   <header class="landing-nav-wrap">
     <nav class="landing-nav" aria-label="Main navigation">
@@ -185,6 +186,21 @@
   <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
   <script src="{{ asset('js/aquatrack.js') }}?v={{ filemtime(public_path('js/aquatrack.js')) }}"></script>
   <script nonce="{{ request()->attributes->get('csp_nonce') }}">
+    const scrollProgress = document.querySelector('[data-scroll-progress]');
+    let scrollProgressFrame = 0;
+    const updateScrollProgress = () => {
+      if (scrollProgressFrame) return;
+      scrollProgressFrame = requestAnimationFrame(() => {
+        const scrollable = document.documentElement.scrollHeight - window.innerHeight;
+        const progress = scrollable > 0 ? Math.min(1, Math.max(0, window.scrollY / scrollable)) : 0;
+        scrollProgress?.style.setProperty('--scroll-progress', progress);
+        scrollProgressFrame = 0;
+      });
+    };
+    window.addEventListener('scroll', updateScrollProgress, { passive: true });
+    window.addEventListener('resize', updateScrollProgress, { passive: true });
+    updateScrollProgress();
+
     document.querySelector('[data-landing-menu-toggle]')?.addEventListener('click', function () {
       const menu = document.querySelector('[data-landing-menu]');
       const open = this.getAttribute('aria-expanded') !== 'true';

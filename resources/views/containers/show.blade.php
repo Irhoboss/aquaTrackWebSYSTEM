@@ -2,8 +2,8 @@
 @section('title', $container->code)
 @section('subtitle', $container->type)
 @section('content')
-<div class="row g-3">
-  <div class="col-lg-4 vstack gap-3">
+<div class="row g-3" data-scroll-reveal>
+  <div class="col-lg-5 vstack gap-3">
     <div class="at-card card-body-pad">
       <div class="d-flex justify-content-between"><span class="pill pill-{{ $container->status_class }}">{{ $container->status_label }}</span><span class="pill pill-muted">{{ ucfirst($container->condition) }}</span></div>
       <div class="notice mt-3"><i class="bi bi-box-seam me-1"></i>Container code: <strong>{{ $container->code }}</strong></div>
@@ -47,8 +47,15 @@
     @endcan
   </div>
 
-  <div class="col-lg-8 vstack gap-3">
-    <div class="at-card"><div class="card-head"><h2>Inspection history</h2></div>
+  <div class="col-lg-7 vstack gap-3">
+    <div class="row g-2 container-summary-cards">
+      <div class="col-6 col-xl-3"><div class="at-tile h-100"><div class="v">{{ $inspections->count() }}</div><div class="l">Inspections recorded</div></div></div>
+      <div class="col-6 col-xl-3"><div class="at-tile h-100"><div class="v">{{ $inspections->where('result', 'pass')->count() }}</div><div class="l">Inspections passed</div></div></div>
+      <div class="col-6 col-xl-3"><div class="at-tile h-100"><div class="v">{{ $records->count() }}</div><div class="l">Maintenance records</div></div></div>
+      <div class="col-6 col-xl-3"><div class="at-tile h-100"><div class="v">₱{{ number_format((float) $records->sum('cost'), 2) }}</div><div class="l">Recorded maintenance cost</div></div></div>
+    </div>
+    <div class="row g-3 container-history-grid">
+    <div class="col-12 col-xl-6"><div class="at-card h-100"><div class="card-head"><h2>Inspection history</h2></div>
       @forelse($inspections as $i)
         <div class="px-3 py-3 border-top" style="border-color:var(--at-line)!important">
           <div class="d-flex flex-wrap gap-2 align-items-center"><strong>@d($i->inspected_at)</strong>
@@ -58,11 +65,12 @@
           @if($i->corrective_action)<div class="small"><strong>Corrective action:</strong> {{ $i->corrective_action }}</div>@endif
         </div>
       @empty @include('partials.empty', ['icon' => 'bi-clipboard2', 'title' => 'No inspections recorded yet']) @endforelse
-    </div>
-    <div class="at-card"><div class="card-head"><h2>Maintenance and replacement history</h2></div>
+    </div></div>
+    <div class="col-12 col-xl-6"><div class="at-card h-100"><div class="card-head"><h2>Maintenance and replacement history</h2></div>
       @forelse($records as $r)
         <div class="px-3 py-2 border-top d-flex justify-content-between" style="border-color:var(--at-line)!important"><div><strong>{{ ucfirst($r->type) }}</strong> · @d($r->performed_at)<div class="small text-muted">{{ $r->description }}</div></div><div class="small text-end">{{ $r->cost !== null ? 'PHP '.number_format($r->cost, 2) : '' }}<div class="text-muted">{{ $r->user?->name }}</div></div></div>
       @empty @include('partials.empty', ['icon' => 'bi-wrench', 'title' => 'No maintenance records']) @endforelse
+    </div></div>
     </div>
   </div>
 </div>

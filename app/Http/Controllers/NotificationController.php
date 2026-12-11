@@ -16,7 +16,10 @@ class NotificationController extends Controller
 
     public function index(Request $request)
     {
-        return view('alerts.notifications', ['notifications' => $request->user()->inbox()->latest()->paginate(20)]);
+        return view('alerts.notifications', [
+            'notifications' => $request->user()->inbox()->latest()->paginate(20),
+            'unreadCount' => $request->user()->inbox()->whereNull('read_at')->count(),
+        ]);
     }
 
     public function read(Request $request, UserNotification $notification)

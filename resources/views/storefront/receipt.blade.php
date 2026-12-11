@@ -4,19 +4,21 @@
 @section('content')
 <article class="at-card card-body-pad e-receipt">
   <div class="e-receipt-actions no-print">
-    <a class="btn btn-soft" href="{{ route('orders.show', $order) }}"><i class="bi bi-arrow-left me-1"></i>Back to order</a>
+    <a class="btn btn-soft" href="{{ $receiptBackUrl }}"><i class="bi bi-arrow-left me-1"></i>Back</a>
     <button class="btn btn-primary" type="button" data-print-receipt><i class="bi bi-printer me-1"></i>Print / Save as PDF</button>
   </div>
   <header class="e-receipt-header">
     <div>
       <span class="small text-muted">AQUATRACK · E-RECEIPT</span>
       <h2 class="h4 mb-1">{{ $brand['name'] ?? 'AquaTrack' }}</h2>
-      <p class="mb-0 text-muted">Proof of order for claiming</p>
+      <p class="mb-0 text-muted">{{ $customerReceipt ? 'Proof of order for claiming' : 'Order summary · internal copy' }}</p>
     </div>
-    <div class="e-receipt-qr">
-      <div id="orderReceiptQr" data-order-number="{{ $order->order_number }}" aria-label="QR code for order {{ $order->order_number }}"></div>
-      <span>Show this order code when claiming</span>
-    </div>
+    @if($customerReceipt)
+      <div class="e-receipt-qr">
+        <div id="orderReceiptQr" data-order-number="{{ $order->order_number }}" aria-label="QR code for order {{ $order->order_number }}"></div>
+        <span>Show this order code when claiming</span>
+      </div>
+    @endif
   </header>
 
   <div class="e-receipt-number">
@@ -25,11 +27,15 @@
   </div>
 
   <dl class="e-receipt-details">
-    <div><dt>Customer</dt><dd>{{ $order->customer_name }}</dd></div>
-    <div><dt>Contact</dt><dd>{{ $order->phone }}</dd></div>
+    @if($customerReceipt)
+      <div><dt>Customer</dt><dd>{{ $order->customer_name }}</dd></div>
+      <div><dt>Contact</dt><dd>{{ $order->phone }}</dd></div>
+    @endif
     <div><dt>Order date</dt><dd>@dt($order->created_at)</dd></div>
     <div><dt>Status</dt><dd>{{ $order->status_label }}</dd></div>
-    <div class="e-receipt-address"><dt>Delivery address</dt><dd>{{ $order->delivery_address }}</dd></div>
+    @if($customerReceipt)
+      <div class="e-receipt-address"><dt>Delivery address</dt><dd>{{ $order->delivery_address }}</dd></div>
+    @endif
   </dl>
 
   <div class="table-responsive">
@@ -46,13 +52,16 @@
       </tfoot>
     </table>
   </div>
-  <p class="e-receipt-disclaimer mb-0">This receipt confirms the order only; it is not proof of payment. Keep the order number and QR code for claiming.</p>
+  <p class="e-receipt-disclaimer mb-0">{{ $customerReceipt ? 'This receipt confirms the order only; it is not proof of payment. Keep the order number and QR code for claiming.' : 'This internal copy shows order items and totals only. Customer contact, delivery details, and claiming QR are not included.' }}</p>
 </article>
 @endsection
 @push('scripts')
+@if($customerReceipt)
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+@endif
 <script nonce="{{ request()->attributes->get('csp_nonce') }}">
   document.querySelector('[data-print-receipt]')?.addEventListener('click', () => window.print());
+  @if($customerReceipt)
   const receiptQr = document.getElementById('orderReceiptQr');
   if (window.QRCode && receiptQr) {
     new QRCode(receiptQr, {
@@ -64,5 +73,6 @@
       correctLevel: QRCode.CorrectLevel.M
     });
   }
+  @endif
 </script>
 @endpush

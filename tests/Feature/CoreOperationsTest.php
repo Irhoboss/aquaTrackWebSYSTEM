@@ -3,19 +3,23 @@
 namespace Tests\Feature;
 
 use App\Mail\VerificationCodeMail;
+use App\Models\Alert;
 use App\Models\Container;
 use App\Models\Device;
-use App\Models\Alert;
-use App\Models\InventoryCategory;
-use App\Models\InventoryItem;
 use App\Models\Order;
 use App\Models\Product;
-use App\Models\Supplier;
+use App\Models\Reading;
 use App\Models\User;
 use App\Models\UserNotification;
+use App\Services\ReportService;
+use App\Support\Fmt;
 use App\Support\Setting;
+use Carbon\Carbon;
+use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Facades\Schema;
 use Tests\TestCase;
 
 class CoreOperationsTest extends TestCase
@@ -28,14 +32,14 @@ class CoreOperationsTest extends TestCase
         $this->actingAs($admin);
 
         foreach ([
-            '/', '/dashboard', '/alerts', '/audit', '/attendance', '/inventory', '/inventory-movements',
+            '/', '/dashboard', '/alerts', '/audit', '/attendance',
             '/monitoring', '/monitoring/live', '/readings', '/readings/print', '/reports', '/settings',
-            '/users', '/suppliers', '/containers', '/orders/manage', '/notifications', '/support-chat', '/profile',
+            '/users', '/containers', '/orders/manage', '/notifications', '/support-chat', '/profile',
         ] as $path) {
             $this->get($path)->assertSuccessful();
         }
+        $this->get('/')->assertSee('data-scroll-progress', false);
 
-        $this->get('/inventory-export')->assertOk();
         $this->get('/containers-export')->assertOk();
         $this->get('/readings/export')->assertOk();
     }
@@ -54,6 +58,7 @@ class CoreOperationsTest extends TestCase
         $code = '';
         Mail::assertSent(VerificationCodeMail::class, function (VerificationCodeMail $mail) use (&$code): bool {
             $code = $mail->code;
+
             return true;
         });
         $this->post(route('register.verify.submit'), [
@@ -62,6 +67,8 @@ class CoreOperationsTest extends TestCase
         ])->assertRedirect('/login');
 
         $customer = User::where('username', 'aquacustomer')->firstOrFail();
+        $admin = $this->makeUser('admin');
+        $staff = $this->makeUser('staff');
 
         $product = Product::create(['name' => 'Test water jug', 'price' => 45, 'stock' => 5, 'unit' => 'jug', 'is_active' => true]);
         $this->actingAs($customer)->get('/shop')->assertOk();
@@ -78,18 +85,30 @@ class CoreOperationsTest extends TestCase
         $this->assertSame('pending', $order->status);
         $this->assertSame(3, $product->fresh()->stock);
         $this->assertSame(1, $order->items->count());
-        $this->get('/my-orders')->assertOk();
+        $this->assertDatabaseHas('user_notifications', ['user_id' => $customer->id, 'title' => 'Order received']);
+        $this->assertDatabaseHas('user_notifications', ['user_id' => $admin->id, 'title' => 'New order received']);
+        $this->assertDatabaseHas('user_notifications', ['user_id' => $staff->id, 'title' => 'New order received']);
+        $this->get('/my-orders')->assertOk()
+            ->assertSee('customer-order-cards', false)
+            ->assertSee('customer-order-card', false)
+            ->assertSee('Details')
+            ->assertSee('Receipt');
         $this->get("/my-orders/{$order->id}")->assertOk();
 
-        $admin = $this->makeUser('admin');
+        $driver = $this->makeUser('driver');
         $this->actingAs($admin);
+        $this->patch("/orders/manage/{$order->id}/rider", ['driver_id' => $driver->id])->assertRedirect();
+        $this->assertDatabaseHas('user_notifications', ['user_id' => $driver->id, 'title' => 'Delivery assigned']);
+        $this->assertDatabaseHas('user_notifications', ['user_id' => $customer->id, 'title' => 'Rider assigned']);
+        $this->patch("/orders/manage/{$order->id}/rider", ['driver_id' => $driver->id])->assertRedirect();
+        $this->assertSame(1, UserNotification::where('user_id', $driver->id)->where('title', 'Delivery assigned')->count());
         foreach (['processing', 'refilling', 'out_for_delivery'] as $status) {
             $this->patch("/orders/manage/{$order->id}/status", ['status' => $status])->assertRedirect();
         }
+        $this->assertDatabaseHas('user_notifications', ['user_id' => $customer->id, 'title' => 'Order update: Processing']);
         $this->assertSame('out_for_delivery', $order->fresh()->status);
         $this->assertSame(80, $order->fresh()->progress_percent);
 
-        $driver = $this->makeUser('driver');
         $this->actingAs($driver)->get('/driver')->assertOk();
         $this->get('/driver/scan')->assertOk();
         $this->post('/driver/scan/order', ['token' => $order->delivery_token, 'status' => 'delivery_failed'])->assertRedirect();
@@ -98,6 +117,8 @@ class CoreOperationsTest extends TestCase
         $this->post('/driver/scan/order', ['token' => $order->delivery_token, 'status' => 'delivered'])->assertRedirect();
         $this->assertSame('delivered', $order->fresh()->status);
         $this->assertSame($driver->id, $order->fresh()->delivered_by);
+        $this->assertDatabaseHas('user_notifications', ['user_id' => $customer->id, 'title' => 'Order update: Delivered']);
+        $this->actingAs($customer)->get('/notifications')->assertOk()->assertSee('Order received')->assertSee('Rider assigned');
 
         $this->actingAs($customer)->post("/cart/{$product->id}", ['quantity' => 1])->assertRedirect();
         $this->post('/checkout', [
@@ -133,6 +154,25 @@ class CoreOperationsTest extends TestCase
             'unit_price' => 45,
             'subtotal' => 45,
         ]);
+        $pastOrder = Order::create([
+            'user_id' => $customer->id,
+            'order_number' => 'AT-TEST-PAST-ORDER',
+            'delivery_token' => 'past-order-test-token-unique',
+            'status' => 'delivered',
+            'total' => 135,
+            'delivery_fee' => 0,
+            'customer_name' => $customer->name,
+            'phone' => '09171234567',
+            'delivery_address' => 'Test address',
+            'delivered_at' => now(),
+        ]);
+        $pastOrder->items()->create([
+            'product_id' => $product->id,
+            'product_name' => $product->name,
+            'quantity' => 3,
+            'unit_price' => 45,
+            'subtotal' => 135,
+        ]);
 
         $this->actingAs($customer)->get("/my-orders/{$order->id}/receipt")->assertOk()
             ->assertSee($order->order_number)
@@ -142,8 +182,20 @@ class CoreOperationsTest extends TestCase
         $this->actingAs($this->makeUser('customer'))->get("/my-orders/{$order->id}/receipt")->assertNotFound();
 
         $staff = $this->makeUser('staff');
+        $driver = $this->makeUser('driver');
+        $this->actingAs($staff)->patch("/orders/manage/{$order->id}/rider", ['driver_id' => $driver->id])->assertRedirect();
+        $manager = $this->makeUser('manager');
+        $this->actingAs($manager)->patch("/orders/manage/{$order->id}/rider", ['driver_id' => $driver->id])->assertForbidden();
+        $this->actingAs($staff)->get("/orders/manage/{$order->id}/receipt")->assertOk()
+            ->assertSee($order->order_number)
+            ->assertSee('Receipt water jug')
+            ->assertDontSee('orderReceiptQr')
+            ->assertDontSee('data-order-number', false)
+            ->assertDontSee('09171234567')
+            ->assertDontSee('Test address');
         $this->actingAs($staff)->get('/orders/manage')->assertOk()
-            ->assertSee('Order received')->assertSee('Processing');
+            ->assertSee('Order received')->assertSee('Processing')
+            ->assertSee($driver->name)->assertSee('Save rider');
         $this->actingAs($staff)->patch("/orders/manage/{$order->id}/status", ['status' => 'refilling'])
             ->assertSessionHasErrors('status');
         $this->patch("/orders/manage/{$order->id}/status", ['status' => 'processing'])->assertRedirect();
@@ -151,14 +203,42 @@ class CoreOperationsTest extends TestCase
 
         $admin = $this->makeUser('admin');
         $this->actingAs($admin);
-        foreach (['refilling' => 55, 'out_for_delivery' => 80] as $status => $percent) {
-            $this->patch("/orders/manage/{$order->id}/status", ['status' => $status])->assertRedirect();
-            $this->assertSame($percent, $order->fresh()->progress_percent);
-        }
-        $this->actingAs($customer)->get("/my-orders/{$order->id}")
-            ->assertOk()->assertSee('On the way')->assertSee('80%');
+        $this->patch("/orders/manage/{$order->id}/status", ['status' => 'refilling'])->assertRedirect();
+        $this->assertSame(55, $order->fresh()->progress_percent);
+        $this->actingAs($staff)->patch("/orders/manage/{$order->id}/rider", ['driver_id' => null])->assertRedirect();
+        $this->actingAs($admin)->patch("/orders/manage/{$order->id}/status", ['status' => 'out_for_delivery'])->assertSessionHasErrors('status');
+        $this->patch("/orders/manage/{$order->id}/rider", ['driver_id' => $driver->id])->assertRedirect();
+        $this->patch("/orders/manage/{$order->id}/status", ['status' => 'out_for_delivery'])->assertRedirect();
+        $this->assertSame(80, $order->fresh()->progress_percent);
 
-        $driver = $this->makeUser('driver');
+        $otherDriver = $this->makeUser('driver');
+        $this->actingAs($otherDriver)->get('/driver')->assertOk()
+            ->assertViewHas('orders', fn ($orders) => $orders->isEmpty());
+        $this->actingAs($otherDriver)->get("/driver/orders/{$order->id}/receipt")->assertNotFound();
+        $this->post('/driver/scan/order', ['token' => $order->delivery_token, 'status' => 'delivery_failed'])->assertSessionHasErrors('token');
+        $this->actingAs($driver);
+        $this->actingAs($driver)->get("/driver/orders/{$order->id}/receipt")->assertOk()
+            ->assertSee($order->order_number)
+            ->assertDontSee('orderReceiptQr')
+            ->assertDontSee('09171234567')
+            ->assertDontSee('Test address');
+        $this->actingAs($customer)->get("/my-orders/{$order->id}")
+            ->assertOk()->assertSee('On the way')->assertSee('80%')
+            ->assertSee('aria-current="step"', false)
+            ->assertSee('Illustrative · not live GPS')
+            ->assertSee('does not show the rider’s actual location')
+            ->assertSee('Rider &amp; vehicle updates', false)
+            ->assertSee('Order history &amp; station info', false)
+            ->assertSee($driver->name)
+            ->assertSee('Past orders')
+            ->assertSee('Refills this month')
+            ->assertDontSee('ETA / distance')
+            ->assertDontSee('Unavailable without live GPS')
+            ->assertDontSee('Next scheduled refill')
+            ->assertDontSee('This order has no live rider location or vehicle tracking.')
+            ->assertDontSee('Rewards')
+            ->assertViewHas('orderHistory', fn ($history) => $history['pastOrders'] === 1 && (int) $history['refillsThisMonth'] === 3);
+
         $this->actingAs($driver)->get('/driver')->assertOk()->assertSee('order='.$order->order_number, false);
         $this->get('/driver/scan?order='.$order->order_number)->assertOk()
             ->assertSee('driverQrReader')
@@ -170,42 +250,57 @@ class CoreOperationsTest extends TestCase
         $this->assertSame(100, $order->fresh()->progress_percent);
     }
 
-    public function test_admin_inventory_and_supplier_workflow_preserves_stock_ledger(): void
+    public function test_supplier_module_routes_and_navigation_are_removed(): void
     {
         $admin = $this->makeUser('admin');
-        $this->actingAs($admin);
-        $this->get('/suppliers/create')->assertOk();
-        $this->get('/inventory/create')->assertOk();
-        $this->post('/categories', ['name' => 'Bottles'])->assertRedirect();
-        $category = InventoryCategory::where('name', 'Bottles')->firstOrFail();
-        $this->post('/suppliers', [
-            'name' => 'Test supplier', 'status' => 'active', 'email' => 'supplier@example.test',
-        ])->assertRedirect();
-        $supplier = Supplier::where('name', 'Test supplier')->firstOrFail();
+        $this->actingAs($admin)->get('/dashboard')->assertOk()->assertDontSee('Suppliers');
+        $this->get('/suppliers')->assertNotFound();
+    }
 
-        $this->post('/inventory', [
-            'sku' => 'TEST-001', 'name' => 'Test bottle', 'category_id' => $category->id, 'unit' => 'pcs',
-            'quantity' => 10, 'min_stock' => 2, 'max_stock' => 50, 'supplier_id' => $supplier->id,
-            'unit_cost' => 5, 'location' => 'Shelf A',
-        ])->assertRedirect();
-        $item = InventoryItem::where('sku', 'TEST-001')->firstOrFail();
-        $this->assertSame(10.0, $item->fresh()->quantity);
-        $this->assertDatabaseHas('stock_movements', ['inventory_item_id' => $item->id, 'quantity_after' => 10]);
+    public function test_ph_report_includes_range_metrics_and_multiple_charts(): void
+    {
+        $device = Device::create(['device_id' => 'REPORT-ESP32', 'name' => 'Report sensor']);
+        $date = now(Fmt::tz())->toDateString();
+        Reading::create([
+            'device_id' => $device->id,
+            'ph_value' => 7.1,
+            'status' => 'normal',
+            'sensor_status' => 'ok',
+            'measured_at' => now(Fmt::tz())->startOfDay()->addHours(10),
+            'received_at' => now(),
+        ]);
+        Reading::create([
+            'device_id' => $device->id,
+            'ph_value' => 5.8,
+            'status' => 'low',
+            'sensor_status' => 'ok',
+            'measured_at' => now(Fmt::tz())->startOfDay()->addHours(11),
+            'received_at' => now(),
+        ]);
 
-        $this->post("/inventory/{$item->id}/stock", ['type' => 'out', 'quantity' => 3, 'reason' => 'Usage'])->assertRedirect();
-        $this->assertSame(7.0, $item->fresh()->quantity);
-        $this->post("/inventory/{$item->id}/stock", ['type' => 'out', 'quantity' => 99, 'reason' => 'Overdraw'])
-            ->assertSessionHasErrors('quantity');
-        $this->assertSame(7.0, $item->fresh()->quantity);
-        $this->post("/inventory/{$item->id}/archive")->assertRedirect();
-        $this->assertSame('archived', $item->fresh()->status);
-        $this->delete("/inventory/{$item->id}")->assertSessionHas('error');
+        $report = ReportService::build('ph_summary', $date, $date, 'day');
 
-        $this->put("/suppliers/{$supplier->id}", ['name' => 'Test supplier updated', 'status' => 'inactive'])
-            ->assertRedirect();
-        $this->assertDatabaseHas('suppliers', ['id' => $supplier->id, 'name' => 'Test supplier updated']);
-        $this->get('/suppliers')->assertOk();
-        $this->get('/inventory-movements')->assertOk();
+        $this->assertSame(2, $report['summary']['Readings']);
+        $this->assertSame(1, $report['summary']['In range']);
+        $this->assertSame(1, $report['summary']['Out of range']);
+        $this->assertSame('50%', $report['summary']['In-range rate']);
+        $this->assertCount(2, $report['charts']);
+        $this->assertSame([1], $report['charts'][1]['datasets'][0]['values']);
+        $this->assertSame([1], $report['charts'][1]['datasets'][1]['values']);
+
+        $this->actingAs($this->makeUser('admin'))
+            ->get(route('reports.index', ['type' => 'ph_summary', 'from' => $date, 'to' => $date]))
+            ->assertOk()
+            ->assertSee('Average, minimum, and maximum pH')
+            ->assertSee('In-range vs out-of-range readings')
+            ->assertSee('reportChart0', false)
+            ->assertSee('reportChart1', false);
+
+        $this->get(route('reports.index', ['type' => 'ph_summary', 'from' => $date, 'to' => $date, 'fragment' => 1]))
+            ->assertOk()
+            ->assertHeader('Cache-Control', 'no-store, private')
+            ->assertSee('reportChart0', false)
+            ->assertSee('In-range vs out-of-range readings');
     }
 
     public function test_container_inspection_and_driver_container_status_flow(): void
@@ -312,7 +407,7 @@ class CoreOperationsTest extends TestCase
                 'measured_at' => $base->copy()->addSeconds($i * 2), 'received_at' => now(),
             ];
         }
-        \App\Models\Reading::insert($reports);
+        Reading::insert($reports);
         $this->actingAs($this->makeUser('admin'));
         $response = $this->getJson('/monitoring/live?range=1h')->assertOk()
             ->assertHeader('Cache-Control', 'no-store, private')
@@ -323,10 +418,10 @@ class CoreOperationsTest extends TestCase
         $this->assertLessThanOrEqual(301, count($points));
         $this->assertGreaterThan(100, count($points));
         $labels = $response->json('chart.labels');
-        $this->assertSame($base->copy()->addSeconds(1208)->timezone(\App\Support\Fmt::tz())->format('H:i:s'), end($labels));
+        $this->assertSame($base->copy()->addSeconds(1208)->timezone(Fmt::tz())->format('H:i:s'), end($labels));
         $recent = $response->json('recent');
-        $this->assertEquals(2, \Carbon\Carbon::parse($recent[1]['measured_at'])
-            ->diffInSeconds(\Carbon\Carbon::parse($recent[0]['measured_at'])));
+        $this->assertEquals(2, Carbon::parse($recent[1]['measured_at'])
+            ->diffInSeconds(Carbon::parse($recent[0]['measured_at'])));
     }
 
     public function test_role_boundaries_alerts_notifications_and_support_chat(): void
@@ -400,7 +495,7 @@ class CoreOperationsTest extends TestCase
         $this->actingAs($staff)->get('/attendance')->assertOk();
         $this->get('/monitoring')->assertForbidden();
         $this->actingAs($driver)->get('/driver')->assertOk();
-        $this->get('/inventory')->assertForbidden();
+        $this->get('/inventory')->assertNotFound();
 
         $alert = Alert::create([
             'type' => 'ph_low', 'severity' => 'warning', 'title' => 'Low pH test',
@@ -424,7 +519,19 @@ class CoreOperationsTest extends TestCase
         $created = User::where('username', 'new-staff')->firstOrFail();
         $this->assertTrue($created->must_change_password);
         $this->assertNotEmpty(session('temp_password'));
+        $this->post('/users', [
+            'name' => 'New driver', 'username' => 'new-driver', 'email' => 'new-driver@example.test', 'role' => 'driver',
+        ])->assertRedirect();
 
+        $manager = $this->makeUser('manager');
+        $this->actingAs($manager)->get('/users/create')->assertForbidden();
+        $this->post('/users', [
+            'name' => 'Manager-created driver', 'username' => 'manager-driver',
+            'email' => 'manager-driver@example.test', 'role' => 'driver',
+        ])->assertForbidden();
+        $this->assertDatabaseMissing('users', ['username' => 'manager-driver']);
+
+        $this->actingAs($admin);
         $this->put("/users/{$admin->id}", [
             'name' => $admin->name, 'username' => $admin->username, 'email' => $admin->email,
             'role' => 'staff', 'is_active' => 0,
@@ -433,6 +540,41 @@ class CoreOperationsTest extends TestCase
 
         $this->post("/users/{$created->id}/reset-password")->assertRedirect();
         $this->assertTrue($created->fresh()->must_change_password);
+    }
+
+    public function test_legacy_readings_are_copied_and_original_data_is_archived(): void
+    {
+        Schema::dropIfExists('readings_legacy_archive');
+        Schema::dropIfExists('readings');
+        Schema::create('readings', function (Blueprint $table) {
+            $table->id();
+            $table->string('device_id', 40)->default('esp32-01');
+            $table->unsignedSmallInteger('raw')->nullable();
+            $table->float('voltage')->nullable();
+            $table->float('ph')->nullable();
+            $table->string('status', 10);
+            $table->timestamps();
+        });
+        DB::table('readings')->insert([
+            'device_id' => 'LEGACY-ESP32',
+            'raw' => 2100,
+            'voltage' => 2.1,
+            'ph' => 7.4,
+            'status' => 'NORMAL',
+            'created_at' => '2026-12-11 08:00:00',
+            'updated_at' => '2026-12-11 08:00:00',
+        ]);
+
+        $migration = require database_path('migrations/2026_12_11_000002_upgrade_legacy_readings_schema.php');
+        $migration->up();
+
+        $reading = Reading::firstOrFail();
+        $device = Device::where('device_id', 'LEGACY-ESP32')->firstOrFail();
+        $this->assertSame($device->id, $reading->device_id);
+        $this->assertSame(7.4, $reading->ph_value);
+        $this->assertSame(2100, $reading->raw_voltage_mv);
+        $this->assertSame('normal', $reading->status);
+        $this->assertDatabaseHas('readings_legacy_archive', ['raw' => 2100, 'ph' => 7.4, 'status' => 'NORMAL']);
     }
 
     private function makeUser(string $role): User
