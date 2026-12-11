@@ -25,7 +25,7 @@
     <div class="col-6"><label class="form-label">Offline after (minutes)</label><input type="number" name="offline_minutes" value="{{ old('offline_minutes', $s['offline_minutes']) }}" class="form-control" required><div class="form-text">No upload for this long = “not reporting”.</div></div>
   </div></div></div>
 
-  <div class="col-lg-6"><div class="at-card card-body-pad h-100"><h2 class="h6 mb-3">Inventory and containers</h2><div class="row g-3">
+  <div class="col-lg-6"><div class="at-card card-body-pad h-100"><h2 class="h6 mb-3">Containers</h2><div class="row g-3">
     <div class="col-md-4"><label class="form-label">Default minimum stock</label><input type="number" step="0.01" name="default_min_stock" value="{{ old('default_min_stock', $s['default_min_stock']) }}" class="form-control" required></div>
     <div class="col-md-4"><label class="form-label">Inspect every (days)</label><input type="number" name="default_inspection_days" value="{{ old('default_inspection_days', $s['default_inspection_days']) }}" class="form-control" required></div>
     <div class="col-md-4"><label class="form-label">Replace after (months)</label><input type="number" name="default_replacement_months" value="{{ old('default_replacement_months', $s['default_replacement_months']) }}" class="form-control" required></div>
@@ -34,7 +34,7 @@
   <div class="col-lg-6"><div class="at-card card-body-pad h-100"><h2 class="h6 mb-3">Accounts and notifications</h2><div class="row g-3">
     <div class="col-md-6"><label class="form-label">Minimum password length</label><input type="number" name="password_min_length" value="{{ old('password_min_length', $s['password_min_length']) }}" class="form-control" required></div>
     <div class="col-md-6 d-flex align-items-end"><div class="form-check form-switch"><input class="form-check-input" type="checkbox" name="registration_enabled" value="1" id="reg" @checked($s['registration_enabled'])><label class="form-check-label" for="reg">Allow account requests</label></div></div>
-    @foreach(['notify_ph_alerts' => 'pH and sensor alerts', 'notify_inventory_alerts' => 'Inventory alerts', 'notify_container_alerts' => 'Container alerts'] as $k => $label)
+    @foreach(['notify_ph_alerts' => 'pH and sensor alerts', 'notify_container_alerts' => 'Container alerts'] as $k => $label)
       <div class="col-12"><div class="form-check form-switch"><input class="form-check-input" type="checkbox" name="{{ $k }}" value="1" id="{{ $k }}" @checked($s[$k])><label class="form-check-label" for="{{ $k }}">Send in-app notifications: {{ $label }}</label></div></div>
     @endforeach
   </div></div></div>

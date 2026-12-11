@@ -269,7 +269,7 @@ class AuthController extends Controller
             'customer' => route('store.index'),
             'driver' => route('driver.dashboard'),
             'manager' => route('monitoring.index'),
-            'staff' => route('inventory.index'),
+            'staff' => route('dashboard'),
             default => route('dashboard'),
         };
     }

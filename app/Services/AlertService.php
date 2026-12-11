@@ -4,7 +4,6 @@ namespace App\Services;
 
 use App\Models\Alert;
 use App\Models\Container;
-use App\Models\InventoryItem;
 use App\Models\User;
 use App\Models\UserNotification;
 use App\Support\Setting;
@@ -38,7 +37,6 @@ class AlertService
     {
         $pref = match (true) {
             str_starts_with($alert->type, 'ph_'), str_starts_with($alert->type, 'sensor_') => 'notify_ph_alerts',
-            in_array($alert->type, ['low_stock', 'out_of_stock']) => 'notify_inventory_alerts',
             default => 'notify_container_alerts',
         };
         if (!Setting::get($pref)) return;
@@ -49,27 +47,6 @@ class AlertService
                 'user_id' => $user->id, 'alert_id' => $alert->id, 'title' => $alert->title,
                 'body' => $alert->description, 'url' => route('alerts.index', ['status' => 'new']),
             ]);
-        }
-    }
-
-    public static function syncItem(InventoryItem $item): void
-    {
-        $low = "stock:{$item->id}:low";
-        $out = "stock:{$item->id}:out";
-        if ($item->status !== 'active') {
-            self::recover([$low, $out], 'Item archived.');
-            return;
-        }
-        $ctx = ['related_type' => 'item', 'related_id' => $item->id, 'related_label' => $item->name];
-        if ($item->quantity <= 0) {
-            self::recover($low, 'Escalated to out of stock.');
-            self::raise('out_of_stock', 'critical', "Out of stock: {$item->name}", "{$item->name} ({$item->sku}) has no stock left.", $out, $ctx);
-        } elseif ($item->quantity <= $item->min_stock) {
-            self::recover($out, 'Restocked above zero.');
-            self::raise('low_stock', 'warning', "Low stock: {$item->name}",
-                "Only ".\App\Support\Fmt::qty($item->quantity)." {$item->unit} left; the minimum is ".\App\Support\Fmt::qty($item->min_stock).'.', $low, $ctx);
-        } else {
-            self::recover([$low, $out], 'Stock is back above the minimum.');
         }
     }
 

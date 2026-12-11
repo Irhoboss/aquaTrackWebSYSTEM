@@ -48,46 +48,6 @@ return new class extends Migration {
             $t->timestamps();
         });
 
-        Schema::create('inventory_categories', function (Blueprint $t) {
-            $t->id();
-            $t->string('name')->unique();
-            $t->timestamps();
-        });
-
-        if (!Schema::hasTable('inventory_items')) Schema::create('inventory_items', function (Blueprint $t) {
-            $t->id();
-            $t->string('sku', 50)->unique();
-            $t->string('name');
-            $t->foreignId('category_id')->nullable()->constrained('inventory_categories')->nullOnDelete();
-            $t->text('description')->nullable();
-            $t->string('unit', 30)->default('pcs');
-            $t->decimal('quantity', 12, 2)->default(0);
-            $t->decimal('min_stock', 12, 2)->default(0);
-            $t->decimal('max_stock', 12, 2)->nullable();
-            $t->foreignId('supplier_id')->nullable()->constrained()->nullOnDelete();
-            $t->decimal('unit_cost', 12, 2)->nullable();
-            $t->string('location')->nullable();
-            $t->string('status', 20)->default('active');     // active | archived
-            $t->timestamps();
-            $t->index('name');
-        });
-
-        Schema::create('stock_movements', function (Blueprint $t) {
-            $t->id();
-            $t->foreignId('inventory_item_id')->constrained()->restrictOnDelete(); // ledger is never lost
-            $t->foreignId('user_id')->nullable()->constrained()->nullOnDelete();
-            $t->foreignId('supplier_id')->nullable()->constrained()->nullOnDelete();
-            $t->string('type', 10);                          // in | out | adjust
-            $t->decimal('quantity_change', 12, 2);           // signed
-            $t->decimal('quantity_before', 12, 2);
-            $t->decimal('quantity_after', 12, 2);
-            $t->decimal('unit_cost', 12, 2)->nullable();
-            $t->string('reason');
-            $t->text('notes')->nullable();
-            $t->timestamps();
-            $t->index('created_at');
-        });
-
         Schema::create('containers', function (Blueprint $t) {
             $t->id();
             $t->string('code', 50)->unique();
@@ -186,7 +146,7 @@ return new class extends Migration {
     public function down(): void
     {
         foreach (['system_settings', 'audit_logs', 'user_notifications', 'alerts', 'container_maintenance_records',
-            'container_inspections', 'containers', 'stock_movements', 'inventory_items', 'inventory_categories',
+            'container_inspections', 'containers',
             'suppliers', 'readings', 'devices'] as $table) {
             Schema::dropIfExists($table);
         }

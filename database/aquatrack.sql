@@ -121,38 +121,6 @@ CREATE TABLE IF NOT EXISTS `messages` (
   PRIMARY KEY (`id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
-CREATE TABLE IF NOT EXISTS `inventory_items` (
-  `id` bigint unsigned NOT NULL AUTO_INCREMENT,
-  `name` varchar(120) NOT NULL,
-  `category` varchar(60) NOT NULL DEFAULT 'Supply',
-  `unit` varchar(24) NOT NULL DEFAULT 'pcs',
-  `quantity` int unsigned NOT NULL DEFAULT 0,
-  `reorder_level` int unsigned NOT NULL DEFAULT 0,
-  `container_code` varchar(60) DEFAULT NULL,
-  `inspection_status` varchar(24) NOT NULL DEFAULT 'Not applicable',
-  `next_inspection_at` date DEFAULT NULL,
-  `notes` text DEFAULT NULL,
-  `created_at` timestamp NULL DEFAULT NULL,
-  `updated_at` timestamp NULL DEFAULT NULL,
-  PRIMARY KEY (`id`),
-  UNIQUE KEY `inventory_items_container_code_unique` (`container_code`),
-  KEY `inventory_items_category_quantity_index` (`category`,`quantity`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
-
-CREATE TABLE IF NOT EXISTS `inventory_transactions` (
-  `id` bigint unsigned NOT NULL AUTO_INCREMENT,
-  `inventory_item_id` bigint unsigned NOT NULL,
-  `change` int NOT NULL,
-  `quantity_after` int unsigned NOT NULL,
-  `type` varchar(20) NOT NULL,
-  `note` varchar(255) DEFAULT NULL,
-  `created_at` timestamp NULL DEFAULT NULL,
-  `updated_at` timestamp NULL DEFAULT NULL,
-  PRIMARY KEY (`id`),
-  KEY `inventory_transactions_inventory_item_id_foreign` (`inventory_item_id`),
-  CONSTRAINT `inventory_transactions_inventory_item_id_foreign` FOREIGN KEY (`inventory_item_id`) REFERENCES `inventory_items` (`id`) ON DELETE CASCADE
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
-
 CREATE TABLE IF NOT EXISTS `products` (
   `id` bigint unsigned NOT NULL AUTO_INCREMENT,
   `name` varchar(140) NOT NULL,
@@ -247,5 +215,4 @@ INSERT IGNORE INTO `migrations` (`migration`, `batch`) VALUES
   ('0001_01_01_000002_create_jobs_table', 1),
   ('2026_10_08_000001_create_readings_table', 1),
   ('2026_10_08_000002_create_messages_table', 1),
-  ('2026_10_15_000001_create_inventory_items_table', 2),
   ('2026_10_16_000001_create_portal_tables', 3);

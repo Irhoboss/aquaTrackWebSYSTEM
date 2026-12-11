@@ -45,6 +45,8 @@ Email verification codes expire after 10 minutes and are rate-limited. Configure
 
 Optional demo data (sample users, items, containers, 24 h of readings): `php artisan db:seed --class=DemoSeeder`.
 
+Focused non-IoT order and container test data: `php artisan db:seed --class=SampleOperationsSeeder`. The seeder prints a generated test-customer password the first time it creates that account.
+
 **Local administrator login:** username `admin`, password `admin123` (or the value of `AQUATRACK_ADMIN_PASSWORD` when seeding a fresh database). The `staff` and `driver` accounts created by `DatabaseSeeder` use `AQUATRACK_STAFF_PASSWORD` / `AQUATRACK_DRIVER_PASSWORD` or the defaults `Staff!2026` / `Driver!2026`; both must change their password on first login. Passwords for accounts already created in the database cannot be read back because only password hashes are stored.
 
 ## 3. Roles

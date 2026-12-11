@@ -27,7 +27,6 @@ return [
         'registration_enabled'       => 1,
         'password_min_length'        => 8,
         'notify_ph_alerts'           => 1,
-        'notify_inventory_alerts'    => 1,
         'notify_container_alerts'    => 1,
     ],
 
@@ -37,8 +36,6 @@ return [
         'ph_high'            => ['admin', 'owner', 'manager'],
         'sensor_offline'     => ['admin', 'owner', 'manager'],
         'sensor_invalid'     => ['admin', 'owner', 'manager'],
-        'low_stock'          => ['admin', 'owner', 'manager', 'staff'],
-        'out_of_stock'       => ['admin', 'owner', 'manager', 'staff'],
         'inspection_overdue' => ['admin', 'owner', 'manager', 'staff'],
         'replacement_due'    => ['admin', 'owner', 'manager', 'staff'],
     ],
@@ -46,7 +43,6 @@ return [
     'alert_types' => [
         'ph_low' => 'pH below range', 'ph_high' => 'pH above range',
         'sensor_offline' => 'Sensor not reporting', 'sensor_invalid' => 'Invalid sensor reading',
-        'low_stock' => 'Low stock', 'out_of_stock' => 'Out of stock',
         'inspection_overdue' => 'Inspection overdue', 'replacement_due' => 'Replacement due',
     ],
 ];

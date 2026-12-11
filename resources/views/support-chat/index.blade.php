@@ -1,23 +1,23 @@
 @extends('layouts.app')
-@section('title', $isDirectChat || $isDirectInbox ? 'Team messages' : (($isCustomer || $isDriver) ? 'Contact support' : ($isAdmin ? 'Team messages' : 'Customer chat')))
-@section('subtitle', $isDirectChat || $isDirectInbox ? 'Direct messages with your team' : (($isCustomer || $isDriver) ? 'Message the AquaTrack team' : ($isAdmin ? 'Contact customers, staff, and drivers' : 'Reply to customer messages')))
+@section('title', $isCustomer && ($isDirectChat || $isDirectInbox) ? 'Contact the team' : ($isDirectChat || $isDirectInbox ? 'Team messages' : (($isCustomer || $isDriver) ? 'Contact support' : ($isAdmin ? 'Team messages' : 'Customer chat'))))
+@section('subtitle', $isCustomer && ($isDirectChat || $isDirectInbox) ? 'Message the owner, staff, or delivery rider' : ($isDirectChat || $isDirectInbox ? 'Direct messages with your team' : (($isCustomer || $isDriver) ? 'Message the AquaTrack team' : ($isAdmin ? 'Contact customers, staff, and drivers' : 'Reply to customer messages'))))
 @section('content')
 @php
   $query = $isDirectChat ? ['dm' => 1, 'direct' => 1, 'contact' => $customer?->id] : ($isDirectInbox ? ['direct' => 1] : ($isSelfChat ? ($isCustomer || $isDriver ? [] : ['contact_support' => 1]) : [($isAdmin ? 'contact' : 'customer') => $customer?->id]));
 @endphp
 <div class="support-layout {{ $isSelfChat ? 'customer-chat' : '' }} {{ $isDirectInbox ? 'direct-inbox' : '' }}">
-  @if(!$isCustomer && !$isSelfChat)
+  @if($isDirectInbox || $isDirectChat || (!$isCustomer && !$isSelfChat))
   <aside class="at-card support-inbox">
     @if(!$isAdmin && !$isDriver && !$isDirectInbox)<a class="support-contact-link" href="{{ route('support-chat.index', ['contact_support' => 1]) }}"><i class="bi bi-chat-heart" aria-hidden="true"></i> Contact support</a>@endif
     @if(!$isDirectInbox)<a class="support-contact-link" href="{{ route('support-chat.index', ['direct' => 1]) }}"><i class="bi bi-people" aria-hidden="true"></i> Direct team messages</a>@endif
     @if($isDirectInbox)<a class="support-contact-link" href="{{ route('support-chat.index') }}"><i class="bi bi-chat-dots" aria-hidden="true"></i> Customer support inbox</a>@endif
-    <div class="support-inbox-head"><h2>{{ $isDirectInbox ? 'Team contacts' : ($isAdmin ? 'People' : 'Customers') }}</h2><span class="small text-muted">{{ $customers->count() }}</span></div>
+    <div class="support-inbox-head"><h2>{{ $isCustomer ? 'Team contacts' : ($isDirectInbox ? 'Team contacts' : ($isAdmin ? 'People' : 'Customers')) }}</h2><span class="small text-muted">{{ $customers->count() }}</span></div>
     @forelse($customers as $person)
       @php $lastMessage = $person->id === optional($customer)->id ? $messages->last() : null; @endphp
       @php $personUrl = $isDirectInbox || $isDirectChat ? ['dm' => 1, 'direct' => 1, 'contact' => $person->id] : [($isAdmin ? 'contact' : 'customer') => $person->id]; @endphp
       <a class="support-person {{ optional($customer)->id === $person->id ? 'active' : '' }}" href="{{ route('support-chat.index', $personUrl) }}">
         <span class="at-avatar">{{ $person->initials }}</span>
-        <span class="support-person-copy"><strong>{{ $person->name }}</strong><small>{{ ($isAdmin || $isDirectInbox || $isDirectChat) ? $person->role_label.' · ' : '' }}{{ $lastMessage?->body ?? $person->email }}</small></span>
+        <span class="support-person-copy"><strong>{{ $person->name }}</strong><small>{{ ($isAdmin || $isDirectInbox || $isDirectChat) ? ($person->role === 'admin' ? 'Owner / Administrator' : ($person->role === 'driver' ? 'Delivery Rider' : $person->role_label)).' · ' : '' }}{{ $lastMessage?->body ?? $person->email }}</small></span>
       </a>
     @empty
       <p class="text-muted p-3 mb-0">No active contacts yet.</p>
@@ -30,6 +30,7 @@
       <header class="support-chat-head">
         <span class="at-avatar">{{ $isSelfChat ? 'AD' : $customer->initials }}</span>
         <span><strong>{{ $isSelfChat ? 'AquaTrack Support' : $customer->name }}</strong><small>{{ $isSelfChat ? 'We usually reply as soon as possible' : ($customer->role_label.' · '.$customer->email) }}</small></span>
+        @if($isCustomer && !$isDirectChat)<a class="support-contact-link ms-auto" href="{{ route('support-chat.index', ['direct' => 1]) }}">Choose contact</a>@endif
       </header>
       <div class="support-messages" id="supportMessages" aria-live="polite">
         @forelse($messages as $message)
@@ -48,7 +49,7 @@
       </form>
       @error('body')<div class="text-danger small px-3 pb-2">{{ $message }}</div>@enderror
     @else
-      <div class="support-chat-empty"><i class="bi bi-chat-dots"></i><strong>Select a contact</strong><span>Choose someone to view your conversation and send a message.</span></div>
+      <div class="support-chat-empty"><i class="bi bi-chat-dots"></i><strong>Select a contact</strong><span>{{ $isCustomer ? 'Choose the owner, a staff member, or a delivery rider to start a private conversation.' : 'Choose someone to view your conversation and send a message.' }}</span></div>
     @endif
   </section>
 </div>

@@ -30,30 +30,24 @@
       <div class="row g-2 mt-2">
         <div class="col-6 col-md-4"><div class="at-tile"><div class="v" id="sToday">{{ $stats['today_count'] }}</div><div class="l">Readings today</div></div></div>
         <div class="col-6 col-md-4"><div class="at-tile"><div class="v" id="sAlerts">{{ $stats['active_alerts'] }}</div><div class="l">Active alerts</div></div></div>
-        <div class="col-12 col-md-4"><div class="at-tile"><div class="v" id="sItems">{{ $stats['total_items'] }}</div><div class="l">Inventory items</div></div></div>
       </div>
     </div>
   </div>
   @else
   <div class="col-12"><div class="at-card card-body-pad"><div class="row g-2">
-    <div class="col-6 col-md-3"><div class="at-tile"><div class="v" id="sAlerts">{{ $stats['active_alerts'] }}</div><div class="l">Active alerts</div></div></div>
-    <div class="col-6 col-md-3"><div class="at-tile"><div class="v" id="sItems">{{ $stats['total_items'] }}</div><div class="l">Inventory items</div></div></div>
+    <div class="col-12 col-md-12"><div class="at-tile"><div class="v" id="sAlerts">{{ $stats['active_alerts'] }}</div><div class="l">Active alerts</div></div></div>
   </div></div></div>
   @endif
 </div>
 
 <div class="row g-2 mb-3">
-  <div class="col-6 col-md-3"><div class="at-tile"><div class="v text-warning" id="sLow">{{ $stats['low_stock'] }}</div><div class="l">Low-stock items</div></div></div>
-  <div class="col-6 col-md-3"><div class="at-tile"><div class="v text-danger" id="sOut">{{ $stats['out_of_stock'] }}</div><div class="l">Out of stock</div></div></div>
-  <div class="col-6 col-md-3"><div class="at-tile"><div class="v" id="sInsp">{{ $stats['needs_inspection'] }}</div><div class="l">Need inspection</div></div></div>
-  <div class="col-6 col-md-3"><div class="at-tile"><div class="v" id="sRepl">{{ $stats['due_replacement'] }}</div><div class="l">Due for replacement</div></div></div>
+  <div class="col-6 col-md-6"><div class="at-tile"><div class="v" id="sInsp">{{ $stats['needs_inspection'] }}</div><div class="l">Need inspection</div></div></div>
+  <div class="col-6 col-md-6"><div class="at-tile"><div class="v" id="sRepl">{{ $stats['due_replacement'] }}</div><div class="l">Due for replacement</div></div></div>
 </div>
 
 <div class="row g-2 mb-3">
-  @can('stock.move')<div class="col-6 col-md-3"><a class="at-qa" href="{{ route('inventory.index') }}"><i class="bi bi-arrow-left-right"></i>Record stock</a></div>@endcan
-  @can('inspections.record')<div class="col-6 col-md-3"><a class="at-qa" href="{{ route('containers.index') }}"><i class="bi bi-clipboard2-check"></i>Inspect container</a></div>@endcan
-  @can('inventory.manage')<div class="col-6 col-md-3"><a class="at-qa" href="{{ route('inventory.create') }}"><i class="bi bi-plus-circle"></i>Add item</a></div>@endcan
-  @can('alerts.view')<div class="col-6 col-md-3"><a class="at-qa" href="{{ route('alerts.index', ['status' => 'new']) }}"><i class="bi bi-bell"></i>View alerts</a></div>@endcan
+  @can('inspections.record')<div class="col-6 col-md-6"><a class="at-qa" href="{{ route('containers.index') }}"><i class="bi bi-clipboard2-check"></i>Inspect container</a></div>@endcan
+  @can('alerts.view')<div class="col-6 col-md-6"><a class="at-qa" href="{{ route('alerts.index', ['status' => 'new']) }}"><i class="bi bi-bell"></i>View alerts</a></div>@endcan
 </div>
 
 @if($can)
@@ -71,33 +65,22 @@
 </div>
 @endif
 
-@if(auth()->user()->can('inventory.view') || auth()->user()->can('orders.manage'))
+@if(auth()->user()->can('orders.manage'))
 <div class="row g-3 mb-3">
-  @can('inventory.view')
-    <div class="col-lg-6"><div class="at-card h-100"><div class="card-head"><h2>Inventory status</h2><a class="small fw-bold" href="{{ route('inventory.index') }}">View stock</a></div><div class="dashboard-chart-box"><canvas id="inventoryMix"></canvas></div></div></div>
-  @endcan
   @can('orders.manage')
-    <div class="col-lg-6"><div class="at-card h-100"><div class="card-head"><h2>Orders by status</h2><a class="small fw-bold" href="{{ route('operations.orders.index') }}">Manage orders</a></div><div class="dashboard-chart-box"><canvas id="ordersMix"></canvas></div></div></div>
+    <div class="col-12"><div class="at-card h-100"><div class="card-head"><h2>Orders by status</h2><a class="small fw-bold" href="{{ route('operations.orders.index') }}">Manage orders</a></div><div class="dashboard-chart-box"><canvas id="ordersMix"></canvas></div></div></div>
   @endcan
 </div>
 @endif
 
 <div class="row g-3 mb-3">
-  <div class="col-lg-6"><div class="at-card h-100"><div class="card-head"><h2>Recent alerts</h2><a class="small fw-bold" href="{{ route('alerts.index') }}">All</a></div>
+  <div class="col-12"><div class="at-card h-100"><div class="card-head"><h2>Recent alerts</h2><a class="small fw-bold" href="{{ route('alerts.index') }}">All</a></div>
     @forelse($alerts as $a)
       <div class="d-flex gap-2 align-items-start px-3 py-2 border-top" style="border-color:var(--at-line)!important">
         <span class="pill pill-{{ $a->severity_class }} mt-1">{{ ucfirst($a->severity) }}</span>
         <div class="flex-grow-1"><div class="fw-bold">{{ $a->title }}</div><div class="small text-muted">{{ $a->description }}</div><div class="small text-muted">@dt($a->created_at) · {{ ucfirst($a->status) }}</div></div>
       </div>
     @empty @include('partials.empty', ['icon' => 'bi-check2-circle', 'title' => 'No active alerts', 'text' => 'Everything looks fine right now.']) @endforelse
-  </div></div>
-  <div class="col-lg-6"><div class="at-card h-100"><div class="card-head"><h2>Low-stock inventory</h2><a class="small fw-bold" href="{{ route('inventory.index', ['stock' => 'low']) }}">View</a></div>
-    @forelse($lowStock as $i)
-      <a href="{{ route('inventory.show', $i) }}" class="d-flex justify-content-between align-items-center px-3 py-2 border-top text-decoration-none text-body" style="border-color:var(--at-line)!important">
-        <div><div class="fw-bold">{{ $i->name }}</div><div class="small text-muted">{{ $i->category?->name ?? 'Uncategorized' }} · min @qty($i->min_stock)</div></div>
-        <div class="text-end"><div class="fw-bold">@qty($i->quantity) {{ $i->unit }}</div><span class="pill pill-{{ $i->stock_class }}">{{ $i->stock_label }}</span></div>
-      </a>
-    @empty @include('partials.empty', ['icon' => 'bi-box-seam', 'title' => 'Stock levels are healthy']) @endforelse
   </div></div>
 </div>
 
@@ -128,18 +111,11 @@
   if (canvas) { chart = AQ.lineChart(canvas); chart.data.datasets[0].pointRadius = 2; chart.data.datasets[0].pointHoverRadius = 6; AQ.setChart(chart, stats.chart.labels, stats.chart.values, stats.ph_min, stats.ph_max); }
   const mixCanvas = document.getElementById('qualityMix');
   const mixChart = mixCanvas ? new Chart(mixCanvas, { type: 'doughnut', data: { labels: stats.status_mix.labels, datasets: [{ data: stats.status_mix.values, backgroundColor: ['#2bc4b4','#d98a12','#d64545','#8b98a5'], borderWidth: 0, hoverOffset: 10 }] }, options: { responsive: true, maintainAspectRatio: false, cutout: '72%', animation: { duration: 1000, easing: 'easeOutBack', animateRotate: true }, plugins: { legend: { position: 'bottom', labels: { usePointStyle: true, padding: 18 } } } } }) : null;
-  const inventoryCanvas = document.getElementById('inventoryMix');
-  const inventoryChart = inventoryCanvas ? new Chart(inventoryCanvas, { type: 'doughnut', data: { labels: stats.inventory_mix.labels, datasets: [{ data: stats.inventory_mix.values, backgroundColor: ['#2bc4b4','#d98a12','#d64545'], borderWidth: 0, hoverOffset: 10 }] }, options: { responsive: true, maintainAspectRatio: false, cutout: '68%', animation: { duration: 1100, easing: 'easeOutBack' }, plugins: { legend: { position: 'bottom', labels: { usePointStyle: true, padding: 18 } } } } }) : null;
   const ordersCanvas = document.getElementById('ordersMix');
   const ordersChart = ordersCanvas ? new Chart(ordersCanvas, { type: 'bar', data: { labels: stats.order_mix.labels, datasets: [{ label: 'Orders', data: stats.order_mix.values, backgroundColor: ['#2bc4b4','#3b82c4','#8b98a5','#d98a12','#ef9d67','#0b6d64','#d64545'], borderRadius: 9, borderSkipped: false }] }, options: { indexAxis: 'y', responsive: true, maintainAspectRatio: false, animation: { duration: 1100, easing: 'easeOutBack', delay: context => context.type === 'data' ? context.dataIndex * 90 : 0 }, plugins: { legend: { display: false } }, scales: { x: { beginAtZero: true, ticks: { precision: 0 }, grid: { color: 'rgba(20,50,58,.06)' } }, y: { grid: { display: false } } } } }) : null;
 
   function render(s) {
-    ['active_alerts:sAlerts', 'total_items:sItems', 'low_stock:sLow', 'out_of_stock:sOut', 'needs_inspection:sInsp', 'due_replacement:sRepl'].forEach(p => { const [k, id] = p.split(':'); set(id, s[k]); });
-    if (inventoryChart && s.inventory_mix) {
-      inventoryChart.data.labels = s.inventory_mix.labels;
-      inventoryChart.data.datasets[0].data = s.inventory_mix.values;
-      inventoryChart.update();
-    }
+    ['active_alerts:sAlerts', 'needs_inspection:sInsp', 'due_replacement:sRepl'].forEach(p => { const [k, id] = p.split(':'); set(id, s[k]); });
     if (ordersChart && s.order_mix) {
       ordersChart.data.labels = s.order_mix.labels;
       ordersChart.data.datasets[0].data = s.order_mix.values;

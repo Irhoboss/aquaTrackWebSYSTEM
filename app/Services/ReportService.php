@@ -7,9 +7,7 @@ use App\Models\Container;
 use App\Models\ContainerInspection;
 use App\Models\ContainerMaintenanceRecord;
 use App\Models\Device;
-use App\Models\InventoryItem;
 use App\Models\Reading;
-use App\Models\StockMovement;
 use App\Support\Fmt;
 use App\Support\Setting;
 use Carbon\Carbon;
@@ -20,9 +18,6 @@ class ReportService
         'ph_summary' => 'pH readings (day / week / month)',
         'ph_out_of_range' => 'pH readings outside thresholds',
         'sensor_availability' => 'Sensor availability and missing periods',
-        'inventory_balances' => 'Inventory balances',
-        'stock_movements' => 'Stock-in and stock-out transactions',
-        'low_stock' => 'Low-stock and out-of-stock items',
         'container_inspections' => 'Container inspection history',
         'overdue_inspections' => 'Overdue inspections',
         'container_maintenance' => 'Container maintenance and replacements',
@@ -38,9 +33,6 @@ class ReportService
             'ph_summary' => self::phSummary($fromUtc, $toUtc, $group),
             'ph_out_of_range' => self::phOut($fromUtc, $toUtc),
             'sensor_availability' => self::availability($fromUtc, $toUtc),
-            'inventory_balances' => self::balances(),
-            'stock_movements' => self::movements($fromUtc, $toUtc),
-            'low_stock' => self::lowStock(),
             'container_inspections' => self::inspections($from, $to),
             'overdue_inspections' => self::overdue(),
             'container_maintenance' => self::maintenance($from, $to),
@@ -121,41 +113,6 @@ class ReportService
             $summary[$device->device_id.' availability'] = $expected ? min(100, round($count / $expected * 100, 1)).'% ('.$count.' readings)' : 'No data';
         }
         return ['title' => 'Sensor availability and missing periods', 'columns' => ['Device', 'Last reading before gap', 'Next reading', 'Gap (minutes)'], 'rows' => $rows, 'summary' => $summary, 'chart' => null];
-    }
-
-    private static function balances(): array
-    {
-        $items = InventoryItem::with(['category', 'supplier'])->where('status', 'active')->orderBy('name')->get();
-        $rows = $items->map(fn ($i) => [$i->sku, $i->name, $i->category?->name, Fmt::qty($i->quantity).' '.$i->unit, Fmt::qty($i->min_stock), $i->stock_label, $i->supplier?->name, $i->unit_cost === null ? '—' : Fmt::num($i->quantity * $i->unit_cost)])->all();
-        $byCat = $items->groupBy(fn ($i) => $i->category?->name ?? 'Uncategorized')->map->count();
-        return [
-            'title' => 'Inventory balances', 'columns' => ['SKU', 'Item', 'Category', 'On hand', 'Minimum', 'Status', 'Supplier', 'Value (PHP)'], 'rows' => $rows,
-            'summary' => ['Active items' => $items->count(), 'Low stock' => $items->where('stock_state', 'low')->count(), 'Out of stock' => $items->where('stock_state', 'out')->count(), 'Total value (PHP)' => Fmt::num($items->sum(fn ($i) => $i->quantity * ($i->unit_cost ?? 0)))],
-            'chart' => $byCat->isNotEmpty() ? ['type' => 'bar', 'label' => 'Items', 'labels' => $byCat->keys()->all(), 'values' => $byCat->values()->all()] : null,
-        ];
-    }
-
-    private static function movements(?Carbon $from, ?Carbon $to): array
-    {
-        $q = self::range(StockMovement::with(['item', 'user'])->latest(), $from, $to, 'created_at');
-        $list = $q->limit(2000)->get();
-        $rows = $list->map(fn ($m) => [Fmt::dt($m->created_at), $m->item?->name, strtoupper($m->type), Fmt::qty($m->quantity_change), Fmt::qty($m->quantity_before), Fmt::qty($m->quantity_after), $m->reason, $m->user?->name])->all();
-        $counts = $list->groupBy('type')->map->count();
-        return [
-            'title' => 'Stock movements', 'columns' => ['Date', 'Item', 'Type', 'Change', 'Before', 'After', 'Reason', 'By'], 'rows' => $rows,
-            'summary' => ['Transactions' => $list->count(), 'Stock-in lines' => $counts['in'] ?? 0, 'Stock-out lines' => $counts['out'] ?? 0, 'Adjustments' => $counts['adjust'] ?? 0],
-            'chart' => $list->isNotEmpty() ? ['type' => 'bar', 'label' => 'Transactions', 'labels' => ['Stock in', 'Stock out', 'Adjustments'], 'values' => [$counts['in'] ?? 0, $counts['out'] ?? 0, $counts['adjust'] ?? 0]] : null,
-        ];
-    }
-
-    private static function lowStock(): array
-    {
-        $items = InventoryItem::with('supplier')->where('status', 'active')->whereColumn('quantity', '<=', 'min_stock')->orderBy('quantity')->get();
-        return [
-            'title' => 'Low-stock and out-of-stock items', 'columns' => ['SKU', 'Item', 'On hand', 'Minimum', 'Status', 'Supplier'],
-            'rows' => $items->map(fn ($i) => [$i->sku, $i->name, Fmt::qty($i->quantity).' '.$i->unit, Fmt::qty($i->min_stock), $i->stock_label, $i->supplier?->name])->all(),
-            'summary' => ['Low stock' => $items->where('stock_state', 'low')->count(), 'Out of stock' => $items->where('stock_state', 'out')->count()], 'chart' => null,
-        ];
     }
 
     private static function inspections(?string $from, ?string $to): array

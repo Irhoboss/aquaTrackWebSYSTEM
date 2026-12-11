@@ -6,7 +6,7 @@
     <div class="at-card card-body-pad text-center">
       @if($user->avatar_url)<img id="avatarPreview" src="{{ $user->avatar_url }}" class="at-avatar lg mb-3" alt="Profile photo">
       @else<span id="avatarInitials" class="at-avatar lg mb-3">{{ $user->initials }}</span><img id="avatarPreview" class="at-avatar lg mb-3 d-none" alt="Profile photo preview">@endif
-      <h2 class="h5 mb-0">{{ $user->name }}</h2>
+      <h2 class="h5 mb-0 profile-name">{{ $user->name }}</h2>
       <div class="text-muted small mb-2">{{ '@'.$user->username }}</div>
       <span class="pill pill-info">{{ $user->role_label }}</span> <span class="pill pill-{{ $user->is_active ? 'ok' : 'muted' }}">{{ $user->is_active ? 'Active' : 'Inactive' }}</span>
       <hr>

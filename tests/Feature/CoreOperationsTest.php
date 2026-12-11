@@ -318,11 +318,60 @@ class CoreOperationsTest extends TestCase
         $staff = $this->makeUser('staff');
 
         $this->actingAs($customer)->get('/shop')->assertOk();
-        $this->get('/dashboard')->assertForbidden();
+        $this->get('/dashboard')->assertRedirect(route('store.index'));
         $this->get('/support-chat')->assertOk();
         $this->post('/support-chat', ['body' => 'Please help with my order.'])->assertRedirect();
         $this->assertDatabaseHas('support_messages', ['user_id' => $customer->id, 'is_staff_reply' => false]);
         $this->get('/support-chat/updates')->assertOk()->assertJsonCount(1);
+
+        $this->get('/support-chat?direct=1')->assertOk()
+            ->assertSee($admin->name)
+            ->assertSee($staff->name)
+            ->assertSee($driver->name);
+        $this->get("/support-chat?dm=1&direct=1&contact={$driver->id}")
+            ->assertOk()->assertSee('Delivery Rider');
+        $this->post("/support-chat?dm=1&direct=1&contact={$driver->id}", ['body' => 'Please call before delivery.'])
+            ->assertRedirect();
+        $this->assertDatabaseHas('support_messages', [
+            'user_id' => $driver->id, 'sender_id' => $customer->id,
+            'body' => 'Please call before delivery.', 'is_staff_reply' => false,
+        ]);
+        foreach ([$admin, $staff] as $contact) {
+            $body = "Customer message for {$contact->role}.";
+            $this->post("/support-chat?dm=1&direct=1&contact={$contact->id}", ['body' => $body])
+                ->assertRedirect();
+            $this->assertDatabaseHas('support_messages', [
+                'user_id' => $contact->id, 'sender_id' => $customer->id,
+                'body' => $body, 'is_staff_reply' => false,
+            ]);
+        }
+        $otherCustomer = $this->makeUser('customer');
+        $this->get("/support-chat?dm=1&direct=1&contact={$otherCustomer->id}")
+            ->assertRedirect(route('support-chat.index', ['direct' => 1]));
+        $this->post("/support-chat?dm=1&direct=1&contact={$otherCustomer->id}", ['body' => 'Private message'])
+            ->assertNotFound();
+
+        $this->actingAs($staff)->get('/support-chat?direct=1')->assertOk()->assertSee($customer->name);
+        $this->get("/support-chat?dm=1&direct=1&contact={$customer->id}")
+            ->assertOk()->assertSee('Customer message for staff.');
+        $this->post("/support-chat?dm=1&direct=1&contact={$customer->id}", ['body' => 'Staff can help you with the order.'])
+            ->assertRedirect();
+        $this->assertDatabaseHas('support_messages', [
+            'user_id' => $customer->id, 'sender_id' => $staff->id,
+            'body' => 'Staff can help you with the order.', 'is_staff_reply' => true,
+        ]);
+
+        $this->actingAs($driver)->get('/support-chat?direct=1')->assertOk()->assertSee($customer->name);
+        $this->get("/support-chat?dm=1&direct=1&contact={$customer->id}")
+            ->assertOk()->assertSee('Please call before delivery.');
+        $this->post("/support-chat?dm=1&direct=1&contact={$customer->id}", ['body' => 'Our rider will call you.'])
+            ->assertRedirect();
+        $this->assertDatabaseHas('support_messages', [
+            'user_id' => $customer->id, 'sender_id' => $driver->id,
+            'body' => 'Our rider will call you.', 'is_staff_reply' => true,
+        ]);
+        $this->actingAs($customer)->get("/support-chat?dm=1&direct=1&contact={$admin->id}")->assertOk();
+        $this->get("/support-chat?dm=1&direct=1&contact={$staff->id}")->assertOk();
 
         $notification = UserNotification::create(['user_id' => $customer->id, 'title' => 'Test notice', 'body' => 'Hello']);
         $this->get('/notifications/summary')->assertOk()->assertJsonPath('unread_count', 1);

@@ -3,7 +3,6 @@
 namespace Database\Seeders;
 
 use App\Models\Device;
-use App\Models\InventoryCategory;
 use App\Models\Product;
 use App\Models\User;
 use Illuminate\Database\Seeder;
@@ -40,11 +39,6 @@ class DatabaseSeeder extends Seeder
             'must_change_password' => false,
             'password' => env('AQUATRACK_DRIVER_PASSWORD', 'Driver!2026'),
         ]);
-
-        // 3) Starter inventory categories
-        foreach (['Cleaning Supplies', 'Filters & Cartridges', 'Containers & Caps', 'Chemicals & Sanitizers', 'Packaging', 'Tools & Spare Parts'] as $name) {
-            InventoryCategory::firstOrCreate(['name' => $name]);
-        }
 
         // 4) Sample storefront catalog for local checkout and order tracking demos.
         foreach ([

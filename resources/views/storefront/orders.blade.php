@@ -3,6 +3,17 @@
 @section('subtitle', 'Track orders you placed with the station')
 @section('content')
 <section class="at-card card-body-pad">
+  <form method="get" class="orders-filter mb-3" role="search">
+    <div class="orders-search"><i class="bi bi-search" aria-hidden="true"></i><input class="form-control" type="search" name="q" value="{{ request('q') }}" placeholder="Search order number"></div>
+    <select class="form-select" name="status" aria-label="Filter by status">
+      <option value="">All statuses</option>
+      @foreach(['pending'=>'Pending','confirmed'=>'Confirmed','preparing'=>'Preparing','out_for_delivery'=>'Out for delivery','delivered'=>'Delivered','cancelled'=>'Cancelled'] as $value=>$label)
+        <option value="{{ $value }}" @selected(request('status') === $value)>{{ $label }}</option>
+      @endforeach
+    </select>
+    <button class="btn btn-primary" type="submit"><i class="bi bi-funnel me-1"></i>Filter</button>
+    @if(request()->filled('q') || request()->filled('status'))<a class="btn btn-soft" href="{{ route('orders.index') }}">Clear</a>@endif
+  </form>
   @if($orders->isEmpty())<div class="cart-empty"><span class="cart-empty-icon"><i class="bi bi-receipt"></i></span><h2 class="h5">No orders yet</h2><p class="text-muted">Your completed checkouts will appear here.</p><a class="btn btn-primary" href="{{ route('store.index') }}">Browse products</a></div>
   @else
     <div class="table-responsive"><table class="table align-middle"><thead><tr><th>Order</th><th>Placed</th><th>Items</th><th>Status</th><th class="text-end">Total</th><th></th></tr></thead><tbody>

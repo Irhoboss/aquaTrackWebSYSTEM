@@ -5,7 +5,6 @@ namespace App\Http\Controllers;
 use App\Models\Alert;
 use App\Models\AuditLog;
 use App\Models\Container;
-use App\Models\InventoryItem;
 use App\Services\DashboardService;
 use Illuminate\Http\Request;
 
@@ -14,10 +13,14 @@ class DashboardController extends Controller
     public function index(Request $request)
     {
         $user = $request->user();
+        if ($user->role === 'customer') {
+            return redirect()->route('store.index');
+        }
+        abort_unless($user->can('dashboard.view'), 403);
+
         return view('dashboard.index', [
             'stats' => DashboardService::stats($user),
             'alerts' => Alert::open()->visibleTo($user)->latest()->limit(5)->get(),
-            'lowStock' => InventoryItem::with('category')->where('status', 'active')->whereColumn('quantity', '<=', 'min_stock')->orderBy('quantity')->limit(6)->get(),
             'inspections' => Container::where('status', '!=', 'retired')->whereNotNull('next_inspection_date')->orderBy('next_inspection_date')->limit(6)->get(),
             'activity' => AuditLog::with('user')
                 ->when(!$user->can('audit.view'), fn ($q) => $q->where('user_id', $user->id))

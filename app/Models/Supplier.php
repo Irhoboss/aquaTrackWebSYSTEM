@@ -9,6 +9,4 @@ class Supplier extends Model
 {
     protected $guarded = [];
 
-    public function items(): HasMany { return $this->hasMany(InventoryItem::class); }
-    public function movements(): HasMany { return $this->hasMany(StockMovement::class); }
 }

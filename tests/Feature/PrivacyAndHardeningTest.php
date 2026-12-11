@@ -39,6 +39,31 @@ class PrivacyAndHardeningTest extends TestCase
         $this->get(route('login'))->assertOk()->assertSee('Cookie settings');
     }
 
+    public function test_customer_chat_widget_allows_same_origin_embedding_only(): void
+    {
+        $user = $this->customer('chat-widget-user', 'chat-widget@example.test');
+
+        $widgetResponse = $this->actingAs($user)->get(route('support-chat.index', ['widget' => 1]))
+            ->assertOk()
+            ->assertSee('Write a message')
+            ->assertHeader('X-Frame-Options', 'SAMEORIGIN');
+        $this->assertStringContainsString("frame-ancestors 'self'", $widgetResponse->headers->get('Content-Security-Policy'));
+
+        $regularResponse = $this->get(route('support-chat.index'))
+            ->assertOk()
+            ->assertHeader('X-Frame-Options', 'DENY');
+        $this->assertStringContainsString("frame-ancestors 'none'", $regularResponse->headers->get('Content-Security-Policy'));
+    }
+
+    public function test_customers_are_redirected_from_the_staff_dashboard_without_dashboard_access(): void
+    {
+        $user = $this->customer('dashboard-redirect-user', 'dashboard-redirect@example.test');
+
+        $this->actingAs($user)->get(route('dashboard'))
+            ->assertRedirect(route('store.index'));
+        $this->get(route('dashboard.stats'))->assertForbidden();
+    }
+
     public function test_checkout_includes_the_configured_delivery_fee_and_stores_the_acknowledged_total(): void
     {
         $user = $this->customer('checkout-user', 'checkout@example.test');

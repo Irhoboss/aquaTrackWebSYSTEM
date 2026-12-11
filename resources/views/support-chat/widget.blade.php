@@ -9,13 +9,14 @@
   <link href="{{ asset('css/aquatrack.css') }}?v={{ filemtime(public_path('css/aquatrack.css')) }}" rel="stylesheet">
   <style nonce="{{ request()->attributes->get('csp_nonce') }}">
     html,body { width:100%; height:100%; margin:0; overflow:hidden; background:transparent; }
-    body { display:flex; }
+    body { display:flex; font-family:var(--bs-body-font-family,system-ui,sans-serif); }
     .widget-chat { display:flex; width:100%; height:100%; flex-direction:column; overflow:hidden; color:var(--at-ink); background:rgba(255,255,255,.92); }
     [data-theme="dark"] .widget-chat { background:rgba(24,46,52,.94); }
-    .widget-head { display:flex; align-items:center; gap:10px; padding:13px 16px; border-bottom:1px solid var(--at-line); }
+    .widget-head { display:flex; min-width:0; align-items:center; gap:10px; padding:13px 16px; border-bottom:1px solid var(--at-line); }
     .widget-head-icon { display:grid; width:36px; height:36px; flex:none; place-items:center; border-radius:12px; color:#fff; background:linear-gradient(110deg,#0f766e,#14b8a6); }
-    .widget-head-copy { display:grid; gap:2px; min-width:0; }
+    .widget-head-copy { display:grid; min-width:0; flex:1; gap:2px; }
     .widget-head-copy small { color:var(--at-muted); font-size:.72rem; }
+    .widget-head>a { flex:none; white-space:nowrap; }
     .widget-messages { display:flex; flex:1; min-height:0; flex-direction:column; gap:10px; overflow:auto; padding:14px; }
     .widget-messages .support-chat-empty { min-height:100%; }
     .widget-messages .support-bubble { max-width:90%; padding:9px 12px; }
@@ -30,7 +31,7 @@
     <header class="widget-head">
       <span class="widget-head-icon"><i class="bi bi-chat-heart-fill" aria-hidden="true"></i></span>
       <span class="widget-head-copy"><strong>AquaTrack Support</strong><small>We usually reply as soon as possible</small></span>
-      <a class="ms-auto small" href="{{ route('support-chat.index') }}" target="_top">Full chat</a>
+      <a class="ms-auto small" href="{{ route('support-chat.index', ['direct' => 1]) }}" target="_top">Choose contact</a>
     </header>
     <div class="widget-messages" id="widgetMessages" aria-live="polite" data-updates="{{ route('support-chat.updates') }}">
       @forelse($messages as $message)

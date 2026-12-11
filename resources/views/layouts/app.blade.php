@@ -91,7 +91,6 @@
     @can('dashboard.view')<a href="{{ route('dashboard') }}" class="{{ request()->routeIs('dashboard') ? 'active' : '' }}"><i class="bi bi-grid-1x2"></i>Home</a>@endcan
     @can('monitoring.view')<a href="{{ route('monitoring.index') }}" class="{{ request()->routeIs('monitoring.*', 'readings.*') ? 'active' : '' }}"><i class="bi bi-droplet-half"></i>pH</a>
     @else<a href="{{ route('alerts.index') }}" class="{{ request()->routeIs('alerts.*') ? 'active' : '' }}"><i class="bi bi-bell"></i>Alerts</a>@endcan
-    @can('inventory.view')<a href="{{ route('inventory.index') }}" class="{{ request()->routeIs('inventory.*') ? 'active' : '' }}"><i class="bi bi-box-seam"></i>Stock</a>@endcan
     @can('containers.view')<a href="{{ route('containers.index') }}" class="{{ request()->routeIs('containers.*') ? 'active' : '' }}"><i class="bi bi-bucket"></i>Containers</a>@endcan
     <button data-bs-toggle="offcanvas" data-bs-target="#menu" aria-label="More"><i class="bi bi-three-dots"></i>More</button>
     @endif
@@ -127,6 +126,22 @@
     </div>
   @endif
 
+  @if(session('order_placed'))
+    <div class="modal fade aq-session-modal" id="aqOrderPlacedModal" tabindex="-1" aria-labelledby="aqOrderPlacedTitle" aria-describedby="aqOrderPlacedMessage" aria-hidden="true">
+      <div class="modal-dialog modal-dialog-centered"><div class="modal-content">
+        <div class="modal-body">
+          <div class="aq-logout-icon aq-logout-success" aria-hidden="true"><svg class="aq-session-mark aq-session-mark-check" viewBox="0 0 24 24" focusable="false"><path d="m5 12 4.5 4.5L19 7"></path></svg></div>
+          <h2 class="aq-logout-title" id="aqOrderPlacedTitle">Order placed successfully!</h2>
+          <p class="aq-logout-message" id="aqOrderPlacedMessage">Your order <strong>{{ session('order_placed.number') }}</strong> is now being processed.</p>
+          <div class="aq-logout-actions">
+            <button type="button" class="btn aq-logout-cancel" data-bs-dismiss="modal">Continue</button>
+            <a class="btn btn-primary aq-logout-button" href="{{ route('orders.receipt', session('order_placed.id')) }}">View receipt</a>
+          </div>
+        </div>
+      </div></div>
+    </div>
+  @endif
+
   <div class="modal fade aq-logout-modal" id="aqLogoutConfirmModal" tabindex="-1" aria-labelledby="aqLogoutConfirmTitle" aria-describedby="aqLogoutConfirmMessage" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered"><div class="modal-content">
       <div class="modal-body">
@@ -146,6 +161,13 @@
   @include('partials.cookie-consent')
   <script src="{{ asset('js/aquatrack.js') }}?v={{ filemtime(public_path('js/aquatrack.js')) }}"></script>
   @stack('scripts')
+  @if(session('order_placed'))
+    <script nonce="{{ request()->attributes->get('csp_nonce') }}">
+      document.addEventListener('DOMContentLoaded', () => {
+        bootstrap.Modal.getOrCreateInstance(document.getElementById('aqOrderPlacedModal')).show();
+      });
+    </script>
+  @endif
   <script nonce="{{ request()->attributes->get('csp_nonce') }}">
     (() => {
       const toggle = document.querySelector('[data-chat-toggle]');

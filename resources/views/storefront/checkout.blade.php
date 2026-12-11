@@ -4,7 +4,7 @@
 @section('content')
 <div class="checkout-layout">
   <section class="at-card card-body-pad">
-    <div class="section-heading"><div><h2 class="h5 mb-1">Delivery details</h2><p class="small text-muted mb-0">We’ll use these details to coordinate your order.</p></div><a class="small fw-bold" href="{{ route('cart.index') }}">Edit cart</a></div>
+    <div class="section-heading"><div><h2 class="h5 mb-1">Delivery details</h2><p class="small text-muted mb-0">We’ll use these details to coordinate your order.</p></div><a class="btn btn-soft btn-sm checkout-edit-link" href="{{ route('cart.index') }}"><i class="bi bi-arrow-left" aria-hidden="true"></i> Edit cart</a></div>
     <form method="post" action="{{ route('checkout.store') }}" class="row g-3 mt-1" data-confirm="Place this order for ₱{{ number_format($total, 2) }}?" data-confirm-label="Place order">
       @csrf
       <input type="hidden" name="delivery_fee_quote" value="{{ number_format($deliveryFee, 2, '.', '') }}">

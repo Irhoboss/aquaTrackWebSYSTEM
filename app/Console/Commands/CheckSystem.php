@@ -4,7 +4,6 @@ namespace App\Console\Commands;
 
 use App\Models\Container;
 use App\Models\Device;
-use App\Models\InventoryItem;
 use App\Services\AlertService;
 use App\Support\Fmt;
 use App\Support\Setting;
@@ -28,8 +27,6 @@ class CheckSystem extends Command
                 AlertService::recover($key, 'Auto-resolved: the device is reporting again.');
             }
         }
-
-        InventoryItem::where('status', 'active')->each(fn ($i) => AlertService::syncItem($i));
 
         Container::where('status', '!=', 'retired')->each(function (Container $c) {
             if ($c->is_inspection_overdue && in_array($c->status, ['available', 'in_use'])) {

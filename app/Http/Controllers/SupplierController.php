@@ -11,7 +11,7 @@ class SupplierController extends Controller
 {
     public function index(Request $request)
     {
-        $suppliers = Supplier::withCount('items')
+        $suppliers = Supplier::query()
             ->when($request->status, fn ($q, $s) => $q->where('status', $s))
             ->when($request->q, fn ($q, $s) => $q->where(fn ($w) => $w->where('name', 'like', "%{$s}%")->orWhere('contact_person', 'like', "%{$s}%")->orWhere('email', 'like', "%{$s}%")->orWhere('supplied_items', 'like', "%{$s}%")))
             ->orderBy('name')->paginate(15)->withQueryString();
@@ -43,11 +43,7 @@ class SupplierController extends Controller
 
     public function show(Supplier $supplier)
     {
-        return view('suppliers.show', [
-            'supplier' => $supplier,
-            'items' => $supplier->items()->orderBy('name')->get(),
-            'movements' => $supplier->movements()->with(['item', 'user'])->latest()->paginate(10),
-        ]);
+        return view('suppliers.show', ['supplier' => $supplier]);
     }
 
     public function edit(Supplier $supplier) { return view('suppliers.form', compact('supplier')); }
@@ -61,9 +57,6 @@ class SupplierController extends Controller
 
     public function destroy(Supplier $supplier)
     {
-        if ($supplier->items()->exists() || $supplier->movements()->exists()) {
-            return back()->with('error', 'This supplier is linked to inventory records. Set it to inactive instead of deleting.');
-        }
         Audit::log('supplier.deleted', $supplier);
         $supplier->delete();
         return redirect()->route('suppliers.index')->with('success', 'Supplier deleted.');

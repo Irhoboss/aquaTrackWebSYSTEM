@@ -11,14 +11,12 @@ return [
         'owner' => ['*'],
         'manager' => [
             'dashboard.view', 'monitoring.view', 'alerts.view', 'alerts.manage',
-            'inventory.view', 'inventory.manage', 'stock.move',
             'suppliers.manage',
             'containers.view', 'containers.manage', 'inspections.record',
             'reports.view', 'attendance.view', 'audit.view', 'support.chat', 'orders.manage',
         ],
         'staff' => [
             'dashboard.view', 'alerts.view', 'attendance.view',
-            'inventory.view', 'stock.move',
             'containers.view', 'inspections.record', 'support.chat', 'orders.manage',
         ],
         'driver' => ['driver.access', 'support.chat'],

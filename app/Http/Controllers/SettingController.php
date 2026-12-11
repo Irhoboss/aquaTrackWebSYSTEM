@@ -48,7 +48,7 @@ class SettingController extends Controller
             unset($data[$file]);
         }
         foreach ($data as $k => $v) Setting::set($k, $v);
-        foreach (['registration_enabled', 'notify_ph_alerts', 'notify_inventory_alerts', 'notify_container_alerts'] as $flag) {
+        foreach (['registration_enabled', 'notify_ph_alerts', 'notify_container_alerts'] as $flag) {
             Setting::set($flag, $request->boolean($flag) ? 1 : 0);
         }
 

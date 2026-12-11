@@ -139,12 +139,24 @@ class StorefrontController extends Controller
         });
 
         $request->session()->forget('aq_cart');
-        return redirect()->route('orders.show', $order)->with('success', "Order {$order->order_number} placed successfully.");
+        return redirect()->route('orders.show', $order)
+            ->with('success', "Order {$order->order_number} placed successfully.")
+            ->with('order_placed', ['id' => $order->id, 'number' => $order->order_number]);
     }
 
     public function orders(Request $request)
     {
-        $orders = Order::with('items')->where('user_id', $request->user()->id)->latest()->paginate(10);
+        $query = Order::with('items')->where('user_id', $request->user()->id);
+
+        if ($status = $request->query('status')) {
+            $query->where('status', $status);
+        }
+
+        if ($search = trim((string) $request->query('q'))) {
+            $query->where('order_number', 'like', '%' . $search . '%');
+        }
+
+        $orders = $query->latest()->paginate(10)->withQueryString();
         return view('storefront.orders', compact('orders'));
     }
 

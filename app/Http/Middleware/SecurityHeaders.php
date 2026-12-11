@@ -17,13 +17,16 @@ class SecurityHeaders
         $nonce = base64_encode(random_bytes(16));
         $request->attributes->set('csp_nonce', $nonce);
         $response = $next($request);
+        $isSupportChatWidget = $request->routeIs('support-chat.index')
+            && $request->boolean('widget')
+            && $request->user()?->role === 'customer';
         $response->headers->set('X-Content-Type-Options', 'nosniff');
-        $response->headers->set('X-Frame-Options', 'DENY');
+        $response->headers->set('X-Frame-Options', $isSupportChatWidget ? 'SAMEORIGIN' : 'DENY');
         $response->headers->set('Referrer-Policy', 'strict-origin-when-cross-origin');
         $response->headers->set('Permissions-Policy', 'camera=(self), microphone=(), geolocation=()');
         $response->headers->set(
             'Content-Security-Policy',
-            "default-src 'self'; img-src 'self' data: blob:; script-src 'self' 'nonce-{$nonce}' https://cdn.jsdelivr.net https://cdnjs.cloudflare.com https://unpkg.com; style-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; font-src 'self' https://cdn.jsdelivr.net data:; connect-src 'self'; worker-src 'self' blob:; form-action 'self' https://accounts.google.com; base-uri 'self'; frame-ancestors 'none'; object-src 'none'"
+            "default-src 'self'; img-src 'self' data: blob:; script-src 'self' 'nonce-{$nonce}' https://cdn.jsdelivr.net https://cdnjs.cloudflare.com https://unpkg.com; style-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; font-src 'self' https://cdn.jsdelivr.net data:; connect-src 'self'; worker-src 'self' blob:; form-action 'self' https://accounts.google.com; base-uri 'self'; frame-ancestors ".($isSupportChatWidget ? "'self'" : "'none'")."; object-src 'none'"
         );
 
         if ($request->isSecure()) {

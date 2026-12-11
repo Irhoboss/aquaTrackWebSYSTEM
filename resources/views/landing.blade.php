@@ -62,15 +62,15 @@
     <section class="landing-steps landing-section" id="how-it-works">
       <div class="landing-section-heading"><span class="landing-eyebrow"><i class="bi bi-signpost-split"></i> SIMPLE FROM START TO REFILL</span><h2>Your water routine, in a few steps.</h2><p>One place to browse, order, and follow your delivery.</p></div>
       <div class="landing-steps-grid">
-        <article class="landing-step landing-glass"><span class="landing-step-number">01</span><i class="bi bi-person-plus"></i><h3>Create your account</h3><p>Set up your account to access ordering and customer support.</p></article>
-        <article class="landing-step landing-glass"><span class="landing-step-number">02</span><i class="bi bi-basket2"></i><h3>Choose a refill</h3><p>Browse products that are currently listed by your local station.</p></article>
-        <article class="landing-step landing-glass"><span class="landing-step-number">03</span><i class="bi bi-truck"></i><h3>Follow your order</h3><p>Check your order status and contact the team if you need help.</p></article>
+        <article class="landing-step landing-glass aq-tilt-card" data-tilt-card><span class="landing-step-number">01</span><i class="bi bi-person-plus"></i><h3>Create your account</h3><p>Set up your account to access ordering and customer support.</p></article>
+        <article class="landing-step landing-glass aq-tilt-card" data-tilt-card><span class="landing-step-number">02</span><i class="bi bi-basket2"></i><h3>Choose a refill</h3><p>Browse products that are currently listed by your local station.</p></article>
+        <article class="landing-step landing-glass aq-tilt-card" data-tilt-card><span class="landing-step-number">03</span><i class="bi bi-truck"></i><h3>Follow your order</h3><p>Check your order status and contact the team if you need help.</p></article>
       </div>
     </section>
 
     <section class="landing-monitor landing-section" id="water-quality">
       <div class="landing-monitor-copy"><span class="landing-eyebrow"><i class="bi bi-activity"></i> STATION MONITORING</span><h2>See the latest station reading.</h2><p>Readings are shared for monitoring and operational awareness. They do not certify water as safe or potable.</p><a class="btn btn-soft" href="{{ route('login') }}">Explore monitoring <i class="bi bi-arrow-up-right"></i></a></div>
-      <div class="landing-monitor-card landing-glass">
+      <div class="landing-monitor-card landing-glass aq-tilt-card" data-tilt-card>
         <div class="landing-monitor-head"><span><i class="bi bi-droplet-half"></i> Latest pH reading</span><span class="landing-monitor-status"><i></i> {{ $latestReading ? 'Reading available' : 'Awaiting upload' }}</span></div>
         <strong class="landing-ph-value">{{ $latestReading && $latestReading->ph_value !== null ? number_format($latestReading->ph_value, 2) : '—' }}</strong>
         <div class="landing-ph-track" aria-hidden="true"><span @if($latestReading && $latestReading->ph_value !== null) style="--ph-position:{{ max(0,min(100,($latestReading->ph_value / 14) * 100)) }}%" @endif></span></div>
@@ -84,7 +84,7 @@
         <div class="landing-section-heading"><span class="landing-eyebrow"><i class="bi bi-chat-square-heart"></i> CUSTOMER NOTES</span><h2 id="landing-reviews-title">In our customers’ words.</h2><p>Recent feedback shared by AquaTrack customers.</p></div>
         <div class="landing-review-grid">
           @foreach($customerFeedback as $feedback)
-            <article class="landing-review landing-glass"><div class="landing-review-stars" aria-label="{{ $feedback->rating }} out of 5 stars">@for($star = 0; $star < $feedback->rating; $star++)<i class="bi bi-star-fill" aria-hidden="true"></i>@endfor</div><blockquote>“{{ $feedback->comment }}”</blockquote><span>{{ $feedback->name }}</span></article>
+            <article class="landing-review landing-glass aq-tilt-card" data-tilt-card><div class="landing-review-stars" aria-label="{{ $feedback->rating }} out of 5 stars">@for($star = 0; $star < $feedback->rating; $star++)<i class="bi bi-star-fill" aria-hidden="true"></i>@endfor</div><blockquote>“{{ $feedback->comment }}”</blockquote><span>{{ $feedback->name }}</span></article>
           @endforeach
         </div>
       </section>
@@ -109,9 +109,9 @@
     <section class="landing-faq landing-section" id="faq">
       <div class="landing-section-heading"><span class="landing-eyebrow"><i class="bi bi-question-circle"></i> GOOD TO KNOW</span><h2>Common questions.</h2><p>Quick answers about using AquaTrack.</p></div>
       <div class="accordion landing-faq-list" id="landingFaq">
-        <div class="accordion-item landing-glass"><h3 class="accordion-header"><button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#faqOrder" aria-expanded="false" aria-controls="faqOrder">How do I place an order?<i class="bi bi-plus-lg"></i></button></h3><div id="faqOrder" class="accordion-collapse collapse" data-bs-parent="#landingFaq"><div class="accordion-body">Sign in or create an account, choose an available product, then follow the checkout steps. You can check order updates from your account.</div></div></div>
-        <div class="accordion-item landing-glass"><h3 class="accordion-header"><button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#faqMonitor" aria-expanded="false" aria-controls="faqMonitor">What do the pH readings mean?<i class="bi bi-plus-lg"></i></button></h3><div id="faqMonitor" class="accordion-collapse collapse" data-bs-parent="#landingFaq"><div class="accordion-body">They are station monitoring measurements recorded by the configured device. They are operational information and are not a certification of water safety or potability.</div></div></div>
-        <div class="accordion-item landing-glass"><h3 class="accordion-header"><button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#faqHelp" aria-expanded="false" aria-controls="faqHelp">How can I get help with a delivery?<i class="bi bi-plus-lg"></i></button></h3><div id="faqHelp" class="accordion-collapse collapse" data-bs-parent="#landingFaq"><div class="accordion-body">Sign in and message customer support from your account. The AquaTrack team can help with your order or delivery questions.</div></div></div>
+        <div class="accordion-item landing-glass aq-tilt-card" data-tilt-card><h3 class="accordion-header"><button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#faqOrder" aria-expanded="false" aria-controls="faqOrder">How do I place an order?<i class="bi bi-plus-lg"></i></button></h3><div id="faqOrder" class="accordion-collapse collapse" data-bs-parent="#landingFaq"><div class="accordion-body">Sign in or create an account, choose an available product, then follow the checkout steps. You can check order updates from your account.</div></div></div>
+        <div class="accordion-item landing-glass aq-tilt-card" data-tilt-card><h3 class="accordion-header"><button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#faqMonitor" aria-expanded="false" aria-controls="faqMonitor">What do the pH readings mean?<i class="bi bi-plus-lg"></i></button></h3><div id="faqMonitor" class="accordion-collapse collapse" data-bs-parent="#landingFaq"><div class="accordion-body">They are station monitoring measurements recorded by the configured device. They are operational information and are not a certification of water safety or potability.</div></div></div>
+        <div class="accordion-item landing-glass aq-tilt-card" data-tilt-card><h3 class="accordion-header"><button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#faqHelp" aria-expanded="false" aria-controls="faqHelp">How can I get help with a delivery?<i class="bi bi-plus-lg"></i></button></h3><div id="faqHelp" class="accordion-collapse collapse" data-bs-parent="#landingFaq"><div class="accordion-body">Sign in and message customer support from your account. The AquaTrack team can help with your order or delivery questions.</div></div></div>
       </div>
     </section>
 
@@ -119,19 +119,19 @@
       <div class="landing-section-heading"><span class="landing-eyebrow"><i class="bi bi-droplet"></i> MADE FOR YOUR ROUTINE</span><h2>Choose your water.</h2><p>Explore products currently available from your local station.</p></div>
       <div class="landing-product-grid">
         @forelse($products as $product)
-          <article class="landing-product landing-glass">
+          <article class="landing-product landing-glass aq-tilt-card" data-tilt-card>
             <div class="landing-product-art{{ $product->image_path ? '' : ' has-water-bottle' }}">@if($product->image_path)<img src="{{ asset($product->image_path) }}" alt="{{ $product->name }}">@else @include('partials.water-bottle', ['bottleClass' => 'landing-product-bottle', 'label' => 'JAL Natural Mineral Water']) @endif</div>
             <div class="landing-product-info"><span class="landing-product-unit">{{ $product->unit }}</span><h3>{{ $product->name }}</h3><p>{{ \Illuminate\Support\Str::limit($product->description ?: 'Available from your local AquaTrack station.', 78) }}</p><div class="landing-product-bottom"><strong>₱{{ number_format($product->price, 2) }}</strong><a href="{{ route('login') }}" aria-label="Sign in to order {{ $product->name }}"><i class="bi bi-arrow-up-right"></i></a></div></div>
           </article>
         @empty
-          <div class="landing-empty landing-glass"><span><i class="bi bi-box-seam"></i></span><h3>Products are being prepared</h3><p>Please check back soon or sign in to contact the station.</p><a class="btn btn-soft" href="{{ route('login') }}">Contact the station</a></div>
+          <div class="landing-empty landing-glass aq-tilt-card" data-tilt-card><span><i class="bi bi-box-seam"></i></span><h3>Products are being prepared</h3><p>Please check back soon or sign in to contact the station.</p><a class="btn btn-soft" href="{{ route('login') }}">Contact the station</a></div>
         @endforelse
       </div>
       <div class="landing-products-cta"><span>Ready for a refill?</span><a class="btn btn-primary" href="{{ \App\Support\Setting::get('registration_enabled') ? route('register') : route('login') }}">{{ \App\Support\Setting::get('registration_enabled') ? 'Create your account' : 'Sign in to order' }} <i class="bi bi-arrow-right"></i></a></div>
     </section>
 
     <section class="landing-contact landing-section" id="contact">
-      <div class="landing-contact-card landing-glass"><div class="landing-contact-icon"><i class="bi bi-chat-heart"></i></div><div><span class="landing-eyebrow">HERE WHEN YOU NEED US</span><h2>Questions about your water order?</h2><p>Sign in to message the AquaTrack team and get help with your account or delivery.</p></div><a class="btn btn-primary" href="{{ route('login') }}">Contact customer care <i class="bi bi-arrow-right"></i></a></div>
+      <div class="landing-contact-card landing-glass aq-tilt-card" data-tilt-card><div class="landing-contact-icon"><i class="bi bi-chat-heart"></i></div><div><span class="landing-eyebrow">HERE WHEN YOU NEED US</span><h2>Questions about your water order?</h2><p>Sign in to message the AquaTrack team and get help with your account or delivery.</p></div><a class="btn btn-primary" href="{{ route('login') }}">Contact customer care <i class="bi bi-arrow-right"></i></a></div>
     </section>
   </main>
 

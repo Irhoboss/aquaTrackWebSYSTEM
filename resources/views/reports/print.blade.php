@@ -3,7 +3,7 @@
 <style>body{font-family:system-ui,sans-serif;padding:24px}@media print{.no-print{display:none}}</style></head>
 <body>
 <h3>{{ $brand['name'] }}</h3><h5>{{ $report['title'] }}</h5>
-<p class="text-muted small">Generated @dt(now()) @if(!str_contains($type, 'overdue') && !str_contains($type, 'balances') && $type !== 'low_stock')· Period: {{ $from }} to {{ $to }}@endif</p>
+<p class="text-muted small">Generated @dt(now()) @if(!str_contains($type, 'overdue'))· Period: {{ $from }} to {{ $to }}@endif</p>
 @if($report['summary'])<p>@foreach($report['summary'] as $l => $v)<strong>{{ $l }}:</strong> {{ $v }} &nbsp; @endforeach</p>@endif
 <table class="table table-sm table-bordered"><thead><tr>@foreach($report['columns'] as $c)<th>{{ $c }}</th>@endforeach</tr></thead><tbody>
 @forelse($report['rows'] as $row)<tr>@foreach($row as $cell)<td>{{ $cell }}</td>@endforeach</tr>@empty<tr><td colspan="{{ max(1, count($report['columns'])) }}" class="text-center">No data.</td></tr>@endforelse

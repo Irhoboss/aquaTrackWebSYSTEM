@@ -1,8 +1,8 @@
 <?php
 
 use App\Http\Controllers\{AlertController, AuditController, AuthController, ContainerController, DashboardController,
-    AttendanceController, DriverController, InventoryController, LegalController, MonitoringController, NotificationController, OrderManagementController, ProfileController, ReportController, StorefrontController, SupportChatController,
-    SettingController, StockController, SupplierController, UserController};
+    AttendanceController, DriverController, LegalController, MonitoringController, NotificationController, OrderManagementController, ProfileController, ReportController, StorefrontController, SupportChatController,
+    SettingController, SupplierController, UserController};
 use Illuminate\Support\Facades\Route;
 
 Route::get('/privacy-policy', [LegalController::class, 'privacy'])->name('legal.privacy');
@@ -97,10 +97,10 @@ Route::middleware(['auth', 'active'])->group(function () {
     Route::post('/notifications/{notification}/read', [NotificationController::class, 'read'])->name('notifications.read');
 
     // Dashboard
-    Route::middleware('can:dashboard.view')->group(function () {
-        Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
-        Route::get('/dashboard/stats', [DashboardController::class, 'stats'])->name('dashboard.stats');
-    });
+    Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
+    Route::get('/dashboard/stats', [DashboardController::class, 'stats'])
+        ->middleware('can:dashboard.view')
+        ->name('dashboard.stats');
 
     // pH monitoring
     Route::middleware('can:monitoring.view')->group(function () {
@@ -118,25 +118,6 @@ Route::middleware(['auth', 'active'])->group(function () {
         Route::post('/alerts/{alert}/acknowledge', [AlertController::class, 'acknowledge'])->name('alerts.acknowledge');
         Route::post('/alerts/{alert}/resolve', [AlertController::class, 'resolve'])->name('alerts.resolve');
     });
-
-    // Inventory
-    Route::middleware('can:inventory.view')->group(function () {
-        Route::get('/inventory', [InventoryController::class, 'index'])->name('inventory.index');
-        Route::get('/inventory-export', [InventoryController::class, 'export'])->name('inventory.export');
-        Route::get('/inventory-movements', [StockController::class, 'index'])->name('inventory.movements');
-    });
-    Route::middleware('can:inventory.manage')->group(function () {
-        Route::get('/inventory/create', [InventoryController::class, 'create'])->name('inventory.create');
-        Route::post('/inventory', [InventoryController::class, 'store'])->name('inventory.store');
-        Route::get('/inventory/{item}/edit', [InventoryController::class, 'edit'])->name('inventory.edit');
-        Route::put('/inventory/{item}', [InventoryController::class, 'update'])->name('inventory.update');
-        Route::delete('/inventory/{item}', [InventoryController::class, 'destroy'])->name('inventory.destroy');
-        Route::post('/inventory/{item}/archive', [InventoryController::class, 'archive'])->name('inventory.archive');
-        Route::post('/categories', [InventoryController::class, 'storeCategory'])->name('categories.store');
-        Route::delete('/categories/{category}', [InventoryController::class, 'destroyCategory'])->name('categories.destroy');
-    });
-    Route::middleware('can:inventory.view')->get('/inventory/{item}', [InventoryController::class, 'show'])->name('inventory.show');
-    Route::middleware('can:stock.move')->post('/inventory/{item}/stock', [StockController::class, 'store'])->name('inventory.stock');
 
     // Suppliers
     Route::middleware('can:suppliers.manage')->group(function () {

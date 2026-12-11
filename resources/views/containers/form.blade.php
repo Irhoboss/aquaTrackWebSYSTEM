@@ -2,8 +2,14 @@
 @section('title', $container->exists ? 'Edit container' : 'Register container')
 @section('content')
 <div class="at-card card-body-pad container-form-card">
-<form method="post" action="{{ $container->exists ? route('containers.update', $container) : route('containers.store') }}" class="row g-3">
+<form method="post" action="{{ $container->exists ? route('containers.update', $container) : route('containers.store') }}" class="row g-3" data-container-form>
   @csrf @if($container->exists) @method('PUT') @endif
+  @unless($container->exists)
+  <div class="col-12 d-flex flex-wrap align-items-center gap-2">
+    <button class="btn btn-soft" type="button" data-container-sample><i class="bi bi-magic" aria-hidden="true"></i> Fill sample values</button>
+    <span class="form-text" data-container-sample-status role="status">Optional test data only; nothing is saved until you submit.</span>
+  </div>
+  @endunless
   <div class="col-md-4"><label class="form-label">Container ID / code</label><input name="code" value="{{ old('code', $container->code) }}" class="form-control" required maxlength="50"></div>
   <div class="col-md-5"><label class="form-label">Type</label><input name="type" value="{{ old('type', $container->type) }}" class="form-control" required placeholder="Slim gallon, round gallon…"></div>
   <div class="col-md-3"><label class="form-label">Capacity (liters)</label><input type="number" step="0.01" min="0" name="capacity_liters" value="{{ old('capacity_liters', $container->capacity_liters) }}" class="form-control"></div>
