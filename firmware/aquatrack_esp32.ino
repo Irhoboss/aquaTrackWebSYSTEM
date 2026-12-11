@@ -137,6 +137,8 @@ const long  TZ_OFFSET_SEC   = 8 * 3600;    // Philippines UTC+8
 // =================================================================
 
 struct Sample { float ph; int mv; const char* status; char ts[32]; bool hasTs; };
+#include "ph_display.h"
+#include "ph_uart_display.h"
 const int QUEUE_MAX = 20;
 Sample queueBuf[QUEUE_MAX];
 int queueLen = 0;
@@ -279,6 +281,8 @@ void flushQueue() {
 
 void setup() {
   Serial.begin(115200);
+  setupUnoDisplay();
+  setupPhDisplay();
   setupLeds();
   if (AQUATRACK_USE_WIFI) WiFi.onEvent([](WiFiEvent_t event, WiFiEventInfo_t info) {
     Serial.printf("\nWi-Fi disconnect reason: %u\n", info.wifi_sta_disconnected.reason);
@@ -306,7 +310,9 @@ void loop() {
     lastSend = millis();
     Sample s{}; float ph = NAN; int mv = 0; const char* st = "error";
     measure(ph, mv, st);
+    updatePhDisplay(ph, mv, st);
     currentLedStatus = phLedStatus(ph, strcmp(st, "ok") == 0, AQUATRACK_PH_MIN, AQUATRACK_PH_MAX);
+    sendUnoDisplay(ph, mv, currentLedStatus);
     updateLeds();
     s.ph = ph; s.mv = mv; s.status = st; s.hasTs = isoNow(s.ts, sizeof(s.ts));
     if (strcmp(st, "ok") == 0) Serial.printf("pH %.2f\n", ph); else Serial.printf("Sensor status: %s (nothing faked)\n", st);

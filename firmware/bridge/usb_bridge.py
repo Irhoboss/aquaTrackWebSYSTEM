@@ -129,7 +129,7 @@ def main():
             if port is not None:
                 try:
                     line = port.readline(4096)
-                    if line.startswith((b'ADC pin: ', b'Calibration required:', b'Sensor status: ', b'LED test: ')):
+                    if line.startswith((b'ADC pin: ', b'Calibration required:', b'Sensor status: ', b'LED test: ', b'TFT: ', b'UNO display: ')):
                         print('ESP: ' + line.decode('utf-8', errors='replace').strip(), flush=True)
                     if enqueue(db, line, device_id):
                         print('Received sensor report over USB; saved to local queue.', flush=True)

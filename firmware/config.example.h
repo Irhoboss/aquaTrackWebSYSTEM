@@ -1,4 +1,15 @@
 #pragma once
+#define AQUATRACK_TFT_ENABLED false // true for 1.8-inch SPI ST7735 128x160
+#define AQUATRACK_UNO_DISPLAY_ENABLED false // true for ESP TX17 -> Uno D2 receiver
+#define AQUATRACK_UNO_DISPLAY_TX 17
+#define AQUATRACK_TFT_CS 32
+#define AQUATRACK_TFT_RST 22
+#define AQUATRACK_TFT_DC 12 // A0 on the display
+#define AQUATRACK_TFT_MOSI 23 // SDA on this SPI display
+#define AQUATRACK_TFT_SCK 18
+#define AQUATRACK_TFT_TAB 2 // 0=green, 1=red, 2=black; adjust only if panel offsets/colors differ
+#define AQUATRACK_TFT_ROTATION 1
+#define AQUATRACK_TFT_PROFILE_TEST false // temporary startup-only panel diagnostic
 #define AQUATRACK_USE_WIFI true // false = USB serial bridge; no ESP Wi-Fi needed
 #define AQUATRACK_REPORT_INTERVAL_MS 10000 // fresh measurement and LED status every ten seconds
 // Set only after identifying the actual LED wiring. -1 leaves that output disabled.

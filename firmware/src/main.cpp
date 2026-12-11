@@ -2,4 +2,6 @@
 #include <Arduino.h>
 #include <WiFi.h>
 #include <HTTPClient.h>
+#include <SPI.h>
+#include <TFT_eSPI.h>
 #include "../aquatrack_esp32.ino"

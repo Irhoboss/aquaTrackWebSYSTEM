@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Mail\VerificationCodeMail;
 use App\Models\Container;
 use App\Models\Device;
 use App\Models\Alert;
@@ -14,6 +15,7 @@ use App\Models\User;
 use App\Models\UserNotification;
 use App\Support\Setting;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Mail;
 use Tests\TestCase;
 
 class CoreOperationsTest extends TestCase
@@ -40,12 +42,25 @@ class CoreOperationsTest extends TestCase
 
     public function test_customer_can_register_and_complete_order_lifecycle(): void
     {
+        Mail::fake();
         Setting::set('registration_enabled', 1);
         $this->get('/register')->assertOk();
         $this->post('/register', [
             'name' => 'Aqua Customer', 'username' => 'aquacustomer', 'email' => 'customer@example.test',
             'password' => 'FreshPass2026', 'password_confirmation' => 'FreshPass2026',
+            'legal_accepted' => '1',
+        ])->assertRedirect(route('register.verify', ['email' => 'customer@example.test']));
+
+        $code = '';
+        Mail::assertSent(VerificationCodeMail::class, function (VerificationCodeMail $mail) use (&$code): bool {
+            $code = $mail->code;
+            return true;
+        });
+        $this->post(route('register.verify.submit'), [
+            'email' => 'customer@example.test',
+            'code' => $code,
         ])->assertRedirect('/login');
+
         $customer = User::where('username', 'aquacustomer')->firstOrFail();
 
         $product = Product::create(['name' => 'Test water jug', 'price' => 45, 'stock' => 5, 'unit' => 'jug', 'is_active' => true]);
@@ -55,6 +70,8 @@ class CoreOperationsTest extends TestCase
         $this->get('/checkout')->assertOk();
         $this->post('/checkout', [
             'customer_name' => $customer->name, 'phone' => '09171234567', 'delivery_address' => 'Test address',
+            'delivery_fee_quote' => number_format((float) Setting::get('delivery_fee', 0), 2, '.', ''),
+            'pricing_acknowledged' => '1',
         ])->assertRedirect();
 
         $order = Order::with('items')->firstOrFail();
@@ -85,6 +102,8 @@ class CoreOperationsTest extends TestCase
         $this->actingAs($customer)->post("/cart/{$product->id}", ['quantity' => 1])->assertRedirect();
         $this->post('/checkout', [
             'customer_name' => $customer->name, 'phone' => '09171234567', 'delivery_address' => 'Test address',
+            'delivery_fee_quote' => number_format((float) Setting::get('delivery_fee', 0), 2, '.', ''),
+            'pricing_acknowledged' => '1',
         ])->assertRedirect();
         $cancelledOrder = Order::latest('id')->firstOrFail();
         $this->assertSame(2, $product->fresh()->stock);
