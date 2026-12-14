@@ -31,7 +31,7 @@
       <button class="btn btn-soft theme-toggle" type="button" data-theme-toggle aria-label="Switch to dark mode" aria-pressed="false" title="Switch color theme"><i class="bi bi-moon-stars-fill"></i></button>
 
       @if(auth()->user()->role === 'customer')
-        @php $cartCount = array_sum(session('aq_cart', [])); @endphp
+        @php $cartCount = auth()->user()->cartItems()->sum('quantity') + array_sum((array) session('aq_cart', [])); @endphp
         <a class="btn btn-soft position-relative" href="{{ route('cart.index') }}" aria-label="Shopping cart, {{ $cartCount }} items"><i class="bi bi-cart3"></i><span class="d-none d-md-inline ms-1">Cart</span>@if($cartCount)<span class="badge rounded-pill text-bg-danger position-absolute top-0 start-100 translate-middle">{{ $cartCount }}</span>@endif</a>
       @endif
 
@@ -49,7 +49,7 @@
           </div>
           @forelse($navNotifications as $n)
             <form method="post" action="{{ route('notifications.read', $n) }}?go=1" data-no-loading="1">@csrf
-              <button class="dropdown-item text-wrap d-flex gap-2 align-items-start {{ $n->read_at ? 'opacity-75' : '' }}">
+              <button class="dropdown-item notification-menu-item text-wrap d-flex gap-2 align-items-start {{ $n->read_at ? 'is-read' : 'is-unread' }}">
                 <span class="notification-menu-icon {{ $n->read_at ? '' : 'unread' }}" aria-hidden="true"><i class="bi {{ $n->icon }}"></i></span>
                 <span class="notification-menu-copy"><span class="d-block fw-bold">{{ $n->title }}</span><span class="d-block small text-muted">{{ \Illuminate\Support\Str::limit($n->body, 80) }}</span><span class="small text-muted">@dt($n->created_at)</span></span>
               </button>
@@ -142,6 +142,22 @@
     </div>
   @endif
 
+  @if(session('cart_added'))
+    <div class="modal fade aq-session-modal" id="aqCartAddedModal" tabindex="-1" aria-labelledby="aqCartAddedTitle" aria-describedby="aqCartAddedMessage" aria-hidden="true">
+      <div class="modal-dialog modal-dialog-centered"><div class="modal-content">
+        <div class="modal-body">
+          <div class="aq-logout-icon aq-logout-success" aria-hidden="true"><svg class="aq-session-mark aq-session-mark-check" viewBox="0 0 24 24" focusable="false"><path d="m5 12 4.5 4.5L19 7"></path></svg></div>
+          <h2 class="aq-logout-title" id="aqCartAddedTitle">Added to cart!</h2>
+          <p class="aq-logout-message" id="aqCartAddedMessage"><strong>{{ session('cart_added.quantity') }} × {{ session('cart_added.name') }}</strong> added successfully. Your cart now has {{ session('cart_added.cart_count') }} {{ \Illuminate\Support\Str::plural('item', session('cart_added.cart_count')) }}.</p>
+          <div class="aq-logout-actions">
+            <button type="button" class="btn aq-logout-cancel" data-bs-dismiss="modal">Continue shopping</button>
+            <a class="btn btn-primary aq-logout-button" href="{{ route('cart.index') }}">View cart</a>
+          </div>
+        </div>
+      </div></div>
+    </div>
+  @endif
+
   <div class="modal fade aq-logout-modal" id="aqLogoutConfirmModal" tabindex="-1" aria-labelledby="aqLogoutConfirmTitle" aria-describedby="aqLogoutConfirmMessage" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered"><div class="modal-content">
       <div class="modal-body">
@@ -165,6 +181,13 @@
     <script nonce="{{ request()->attributes->get('csp_nonce') }}">
       document.addEventListener('DOMContentLoaded', () => {
         bootstrap.Modal.getOrCreateInstance(document.getElementById('aqOrderPlacedModal')).show();
+      });
+    </script>
+  @endif
+  @if(session('cart_added'))
+    <script nonce="{{ request()->attributes->get('csp_nonce') }}">
+      document.addEventListener('DOMContentLoaded', () => {
+        bootstrap.Modal.getOrCreateInstance(document.getElementById('aqCartAddedModal')).show();
       });
     </script>
   @endif

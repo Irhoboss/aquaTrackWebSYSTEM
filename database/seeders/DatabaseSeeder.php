@@ -40,25 +40,25 @@ class DatabaseSeeder extends Seeder
             'password' => env('AQUATRACK_DRIVER_PASSWORD', 'Driver!2026'),
         ]);
 
-        // 4) Sample storefront catalog for local checkout and order tracking demos.
+        // 4) Initial storefront catalog.
         foreach ([
             [
                 'name' => 'Purified Water Refill (5 Gallons)',
-                'description' => 'Sample refill product for testing checkout and delivery tracking.',
+                'description' => 'Purified water refill for your reusable 5-gallon jug.',
                 'price' => 35,
                 'stock' => 25,
                 'unit' => '5-gallon jug',
             ],
             [
                 'name' => 'Alkaline Water Refill (5 Gallons)',
-                'description' => 'Sample alkaline refill product for testing multi-item orders.',
+                'description' => 'Alkaline water refill for your reusable 5-gallon jug.',
                 'price' => 45,
                 'stock' => 20,
                 'unit' => '5-gallon jug',
             ],
             [
                 'name' => 'Reusable Water Jug',
-                'description' => 'Sample container product for testing cart quantities and receipts.',
+                'description' => 'Reusable 5-gallon jug for your water refills. Sold as an empty container.',
                 'price' => 250,
                 'stock' => 10,
                 'unit' => 'jug',

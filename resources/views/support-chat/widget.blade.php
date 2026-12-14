@@ -44,8 +44,7 @@
     </div>
     <form class="widget-compose" method="post" action="{{ route('support-chat.store', ['widget' => 1]) }}">
       @csrf
-      <label class="visually-hidden" for="widgetMessage">Your message</label>
-      <textarea id="widgetMessage" name="body" rows="1" maxlength="4000" placeholder="Write a message…" required></textarea>
+      <textarea id="widgetMessage" aria-label="Message" name="body" rows="1" maxlength="4000" placeholder="Write a message…" required></textarea>
       <button class="btn btn-primary" type="submit" aria-label="Send message"><i class="bi bi-send-fill"></i></button>
     </form>
   </section>

@@ -20,13 +20,61 @@ use Illuminate\Validation\ValidationException;
 
 class ProfileController extends Controller
 {
+    public function saveDeliveryAddress(Request $request)
+    {
+        abort_unless($request->user()->role === 'customer', 403);
+        $data = $request->validate([
+            'default_delivery_address' => 'required|string|max:1000',
+            'default_delivery_notes' => 'nullable|string|max:1000',
+        ]);
+        $request->user()->update($data);
+        Audit::log('profile.delivery_address_updated', $request->user());
+        return back()->with('success', 'Default delivery address saved.');
+    }
+
+    public function updateDuty(Request $request)
+    {
+        abort_unless($request->user()->role === 'driver', 403);
+        $data = $request->validate(['duty_status' => ['required', 'in:on_duty,off_duty']]);
+        $request->user()->update($data);
+        Audit::log('driver.duty_status_updated', $request->user(), $data);
+        return back()->with('success', 'Duty status updated.');
+    }
+
     public function show(Request $request)
     {
+        $user = $request->user();
+        $profileExtras = [];
+        if ($user->role === 'driver') {
+            $driverOrders = \App\Models\Order::where('assigned_driver_id', $user->id)->where('status', 'delivered');
+            $profileExtras['deliverySummary'] = [
+                'completed' => (clone $driverOrders)->count(),
+                'today' => (clone $driverOrders)->whereDate('delivered_at', now()->toDateString())->count(),
+                'active' => \App\Models\Order::where('assigned_driver_id', $user->id)->whereIn('status', ['out_for_delivery', 'delivery_failed'])->count(),
+                'gallons' => \App\Models\Order::where('assigned_driver_id', $user->id)->where('status', 'delivered')->with('items')->get()->sum(fn ($order) => $order->items->filter(fn ($item) => str_contains(mb_strtolower($item->product_name), 'gallon'))->sum('quantity')),
+            ];
+        } elseif (in_array($user->role, ['admin', 'owner', 'manager', 'staff'], true)) {
+            $profileExtras['stationOverview'] = [
+                'staff' => User::whereIn('role', ['admin', 'owner', 'manager', 'staff', 'driver'])->where('is_active', true)->count(),
+                'customers' => User::where('role', 'customer')->where('is_active', true)->count(),
+                'device' => \App\Models\Device::where('is_active', true)->latest('last_seen_at')->first(),
+                'reading' => \App\Models\Reading::latest('measured_at')->first(),
+            ];
+        } elseif ($user->role === 'customer') {
+            $profileExtras['customerSummary'] = [
+                'orders' => \App\Models\Order::where('user_id', $user->id)->count(),
+                'borrowedGallons' => \App\Models\Container::where('assigned_to', $user->id)->where('status', 'in_use')->count(),
+            ];
+        }
         return view('profile.show', [
-            'user' => $request->user(),
-            'activity' => AuditLog::where('user_id', $request->user()->id)->latest('created_at')->paginate(8),
+            'user' => $user,
+            'profileExtras' => $profileExtras,
+            'latestCustomerOrder' => $user->role === 'customer' ? \App\Models\Order::where('user_id', $user->id)->latest()->first() : null,
+            'activity' => $user->can('audit.view')
+                ? AuditLog::where('user_id', $user->id)->latest('created_at')->limit(4)->get()
+                : AuditLog::where('user_id', $user->id)->latest('created_at')->paginate(8),
             'passwordOtpPending' => AuthOtp::query()
-                ->where('user_id', $request->user()->id)
+                ->where('user_id', $user->id)
                 ->where('purpose', EmailOtp::PASSWORD_CHANGE)
                 ->whereNull('consumed_at')
                 ->where('expires_at', '>', now())

@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\User;
+use App\Services\CustomerCart;
 use App\Support\Audit;
 use App\Support\EmailOtp;
 use App\Support\Setting;
@@ -22,7 +23,7 @@ class AuthController extends Controller
 {
     public function showLogin() { return view('auth.login', ['authMode' => 'login']); }
 
-    public function login(Request $request)
+    public function login(Request $request, CustomerCart $customerCart)
     {
         $request->validate(['login' => 'required|string|max:255', 'password' => 'required|string']);
 
@@ -50,6 +51,7 @@ class AuthController extends Controller
 
         RateLimiter::clear($key);
         $request->session()->regenerate();
+        $customerCart->mergeSession($user, (array) $request->session()->pull('aq_cart', []));
         $user->forceFill(['last_login_at' => now(), 'last_login_ip' => $request->ip()])->save();
         Audit::log('login', $user);
 
@@ -219,7 +221,7 @@ class AuthController extends Controller
         return Socialite::driver('google')->scopes(['openid', 'email', 'profile'])->redirect();
     }
 
-    public function handleGoogleCallback(Request $request)
+    public function handleGoogleCallback(Request $request, CustomerCart $customerCart)
     {
         if ($request->query('error')) {
             return redirect()->route('login')->with('error', 'Google sign-in was cancelled.');
@@ -256,6 +258,7 @@ class AuthController extends Controller
 
         Auth::login($user);
         $request->session()->regenerate();
+        $customerCart->mergeSession($user, (array) $request->session()->pull('aq_cart', []));
         $request->session()->put('google_authenticated_user_id', $user->getKey());
         $user->forceFill(['last_login_at' => now(), 'last_login_ip' => $request->ip()])->save();
         Audit::log('login.google', $user);

@@ -43,8 +43,8 @@
       </div>
       <form class="support-compose" method="post" action="{{ route('support-chat.store', $query) }}">
         @csrf
-        <label class="visually-hidden" for="supportBody">Your message</label>
-        <textarea id="supportBody" name="body" rows="1" maxlength="4000" placeholder="Write a message…" autocomplete="off" required>{{ old('body') }}</textarea>
+        <span class="visually-hidden">Message</span>
+        <textarea id="supportBody" aria-label="Message" name="body" rows="1" maxlength="4000" placeholder="Write a message…" autocomplete="off" required>{{ old('body') }}</textarea>
         <button class="btn btn-primary" type="submit"><span>Send</span><i class="bi bi-send-fill"></i></button>
       </form>
       @error('body')<div class="text-danger small px-3 pb-2">{{ $message }}</div>@enderror

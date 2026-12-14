@@ -7,7 +7,7 @@
 <div class="row g-3 mb-3" data-scroll-reveal>
   @if($can)
   <div class="col-lg-5">
-    <div class="at-hero h-100 aq-tilt-card" id="hero" data-tilt-card>
+    <div class="at-hero h-100 aq-tilt-card" id="hero" data-tilt-card data-tilt-strength="14">
       <div class="small fw-bold opacity-75">Latest pH reading</div>
       <div class="d-flex align-items-end gap-3 my-2">
         <div class="big" id="latestPh">{{ $stats['latest']['ph'] ?? '—' }}</div>
@@ -28,8 +28,8 @@
         <div class="col"><div class="fw-bold">Readings in range today</div><div class="small text-muted">Share of today’s readings inside the configured pH range ({{ $stats['ph_min'] }}–{{ $stats['ph_max'] }}).</div></div>
       </div>
       <div class="row g-2 mt-2">
-        <div class="col-6 col-md-4"><div class="at-tile"><div class="v" id="sToday">{{ $stats['today_count'] }}</div><div class="l">Readings today</div></div></div>
-        <div class="col-6 col-md-4"><div class="at-tile"><div class="v" id="sAlerts">{{ $stats['active_alerts'] }}</div><div class="l">Active alerts</div></div></div>
+        <div class="col-6 col-md-6"><div class="at-tile"><div class="v" id="sToday">{{ $stats['today_count'] }}</div><div class="l">Readings today</div></div></div>
+        <div class="col-6 col-md-6"><div class="at-tile"><div class="v" id="sAlerts">{{ $stats['active_alerts'] }}</div><div class="l">Active alerts</div></div></div>
       </div>
     </div>
   </div>

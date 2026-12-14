@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Order;
 use App\Models\Product;
+use App\Services\CustomerCart;
 use App\Services\OrderNotificationService;
 use App\Support\Setting;
 use Illuminate\Http\Request;
@@ -30,69 +31,67 @@ class StorefrontController extends Controller
         return view('storefront.index', compact('products'));
     }
 
-    public function cart()
+    public function cart(Request $request, CustomerCart $customerCart)
     {
-        [$lines, $subtotal] = $this->cartLines();
+        [$lines, $subtotal] = $this->cartLines($this->cartQuantities($request, $customerCart));
         $deliveryFee = (float) Setting::get('delivery_fee', 0);
         $total = $subtotal + $deliveryFee;
 
         return view('storefront.cart', compact('lines', 'subtotal', 'deliveryFee', 'total'));
     }
 
-    public function addToCart(Request $request, Product $product)
+    public function addToCart(Request $request, Product $product, CustomerCart $customerCart)
     {
         $data = $request->validate(['quantity' => ['required', 'integer', 'min:1', 'max:99']]);
-        abort_unless($product->is_active, 404);
-        $cart = $request->session()->get('aq_cart', []);
-        $quantity = ($cart[$product->id] ?? 0) + (int) $data['quantity'];
-        if ($quantity > $product->stock) {
-            return back()->withErrors(['cart' => "Only {$product->stock} {$product->unit} currently available."]);
-        }
-        $cart[$product->id] = $quantity;
-        $request->session()->put('aq_cart', $cart);
+        $this->cartQuantities($request, $customerCart);
+        abort_unless($request->user()->role === 'customer', 403);
+        $cartCount = $customerCart->add($request->user(), $product, (int) $data['quantity']);
 
-        return back()->with('success', "{$product->name} added to your cart.");
+        return back()->with('cart_added', [
+            'name' => $product->name,
+            'quantity' => (int) $data['quantity'],
+            'cart_count' => $cartCount,
+        ]);
     }
 
-    public function updateCart(Request $request, Product $product)
+    public function updateCart(Request $request, Product $product, CustomerCart $customerCart)
     {
         $data = $request->validate(['quantity' => ['required', 'integer', 'min:1', 'max:99']]);
-        abort_unless($product->is_active, 404);
-        if ((int) $data['quantity'] > $product->stock) {
-            return back()->withErrors(['cart' => "Only {$product->stock} {$product->unit} currently available."]);
-        }
-        $cart = $request->session()->get('aq_cart', []);
+        $cart = $this->cartQuantities($request, $customerCart);
         if (array_key_exists($product->id, $cart)) {
-            $cart[$product->id] = (int) $data['quantity'];
-            $request->session()->put('aq_cart', $cart);
+            abort_unless($request->user()->role === 'customer', 403);
+            $customerCart->setQuantity($request->user(), $product, (int) $data['quantity']);
         }
 
         return back()->with('success', 'Cart quantity updated.');
     }
 
-    public function removeFromCart(Request $request, Product $product)
+    public function removeFromCart(Request $request, Product $product, CustomerCart $customerCart)
     {
-        $cart = $request->session()->get('aq_cart', []);
-        unset($cart[$product->id]);
-        $request->session()->put('aq_cart', $cart);
+        $this->cartQuantities($request, $customerCart);
+        abort_unless($request->user()->role === 'customer', 403);
+        $customerCart->remove($request->user(), $product);
 
         return back()->with('success', 'Item removed from your cart.');
     }
 
-    public function checkout(Request $request)
+    public function checkout(Request $request, CustomerCart $customerCart)
     {
-        [$lines, $subtotal] = $this->cartLines();
+        $cart = $this->cartQuantities($request, $customerCart);
+        $cart = $this->selectCartItems($cart, $request->query('items'), $request->query('selection') === '1');
+        [$lines, $subtotal] = $this->cartLines($cart);
         if (! $lines) {
-            return redirect()->route('cart.index')->with('warning', 'Add an item to your cart before checkout.');
+            return redirect()->route('cart.index')->with('warning', 'Select at least one cart item to continue to checkout.');
         }
         $deliveryFee = (float) Setting::get('delivery_fee', 0);
         $total = $subtotal + $deliveryFee;
         $user = $request->user();
+        $selectedItems = array_keys($cart);
 
-        return view('storefront.checkout', compact('lines', 'subtotal', 'deliveryFee', 'total', 'user'));
+        return view('storefront.checkout', compact('lines', 'subtotal', 'deliveryFee', 'total', 'user', 'selectedItems'));
     }
 
-    public function placeOrder(Request $request)
+    public function placeOrder(Request $request, CustomerCart $customerCart)
     {
         $data = $request->validate([
             'customer_name' => ['required', 'string', 'max:120'],
@@ -101,6 +100,8 @@ class StorefrontController extends Controller
             'note' => ['nullable', 'string', 'max:1000'],
             'delivery_fee_quote' => ['required', 'numeric', 'min:0', 'max:999999'],
             'pricing_acknowledged' => 'accepted',
+            'items' => ['required', 'array', 'min:1'],
+            'items.*' => ['required', 'integer', 'distinct'],
         ]);
         $deliveryFee = (float) Setting::get('delivery_fee', 0);
         if (round((float) $data['delivery_fee_quote'], 2) !== round($deliveryFee, 2)) {
@@ -109,7 +110,13 @@ class StorefrontController extends Controller
             ]);
         }
         unset($data['delivery_fee_quote'], $data['pricing_acknowledged']);
-        $cart = $request->session()->get('aq_cart', []);
+        $requestedItems = $data['items'];
+        unset($data['items']);
+        $cart = $this->selectCartItems(
+            $this->cartQuantities($request, $customerCart),
+            $requestedItems,
+            true
+        );
         if (! $cart) {
             return redirect()->route('cart.index')->with('warning', 'Add an item to your cart before checkout.');
         }
@@ -152,6 +159,7 @@ class StorefrontController extends Controller
             return $order;
         });
 
+        $customerCart->removeMany($request->user(), array_keys($cart));
         $request->session()->forget('aq_cart');
 
         return redirect()->route('orders.show', $order)
@@ -225,9 +233,44 @@ class StorefrontController extends Controller
         ]);
     }
 
-    private function cartLines(): array
+    private function cartQuantities(Request $request, CustomerCart $customerCart): array
     {
-        $cart = session('aq_cart', []);
+        $user = $request->user();
+        if ($user?->role === 'customer') {
+            $customerCart->mergeSession($user, (array) $request->session()->pull('aq_cart', []));
+
+            return $customerCart->quantitiesFor($user);
+        }
+
+        return (array) $request->session()->get('aq_cart', []);
+    }
+
+    private function selectCartItems(array $cart, mixed $requestedItems, bool $selectionProvided): array
+    {
+        if (! $selectionProvided) {
+            return $cart;
+        }
+
+        if (! is_array($requestedItems) || $requestedItems === []) {
+            return [];
+        }
+
+        $selectedIds = [];
+        foreach ($requestedItems as $id) {
+            if (! is_numeric($id) || (int) $id < 1 || ! array_key_exists((int) $id, $cart)) {
+                throw ValidationException::withMessages([
+                    'items' => 'One or more selected products are no longer in your cart. Review your cart and try again.',
+                ]);
+            }
+
+            $selectedIds[] = (int) $id;
+        }
+
+        return array_intersect_key($cart, array_flip($selectedIds));
+    }
+
+    private function cartLines(array $cart): array
+    {
         $products = Product::whereIn('id', array_keys($cart))->where('is_active', true)->get()->keyBy('id');
         $lines = [];
         $total = 0;

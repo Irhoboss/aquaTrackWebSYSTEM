@@ -38,6 +38,10 @@ class CoreOperationsTest extends TestCase
         ] as $path) {
             $this->get($path)->assertSuccessful();
         }
+        $this->get('/dashboard')->assertSee('Latest pH reading')->assertSee('data-tilt-card', false);
+        $this->get('/orders/manage')->assertSee('orders-inspo-head', false)->assertSee('orders-filters', false);
+        $this->get('/profile')->assertSee('Station info')->assertSee('Station overview');
+        $this->get('/settings')->assertSee('settings-page', false);
         $this->get('/')->assertSee('data-scroll-progress', false);
 
         $this->get('/containers-export')->assertOk();
@@ -78,7 +82,7 @@ class CoreOperationsTest extends TestCase
         $this->post('/checkout', [
             'customer_name' => $customer->name, 'phone' => '09171234567', 'delivery_address' => 'Test address',
             'delivery_fee_quote' => number_format((float) Setting::get('delivery_fee', 0), 2, '.', ''),
-            'pricing_acknowledged' => '1',
+            'pricing_acknowledged' => '1', 'items' => [$product->id],
         ])->assertRedirect();
 
         $order = Order::with('items')->firstOrFail();
@@ -124,7 +128,7 @@ class CoreOperationsTest extends TestCase
         $this->post('/checkout', [
             'customer_name' => $customer->name, 'phone' => '09171234567', 'delivery_address' => 'Test address',
             'delivery_fee_quote' => number_format((float) Setting::get('delivery_fee', 0), 2, '.', ''),
-            'pricing_acknowledged' => '1',
+            'pricing_acknowledged' => '1', 'items' => [$product->id],
         ])->assertRedirect();
         $cancelledOrder = Order::latest('id')->firstOrFail();
         $this->assertSame(2, $product->fresh()->stock);

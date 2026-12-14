@@ -14,12 +14,26 @@ use Illuminate\Validation\ValidationException;
 
 class OrderManagementController extends Controller
 {
-    public function index()
+    public function index(Request $request)
     {
-        $orders = Order::with(['customer', 'items', 'assignedRider'])->latest()->paginate(15);
+        $request->validate(['q' => 'nullable|string|max:100', 'status' => ['nullable', Rule::in(['pending', 'processing', 'refilling', 'out_for_delivery', 'delivered', 'cancelled'])], 'from' => 'nullable|date', 'to' => 'nullable|date|after_or_equal:from']);
+        $counts = [
+            'all' => Order::count(),
+            'pending' => Order::whereIn('status', ['pending', 'confirmed', 'processing', 'preparing', 'refilling'])->count(),
+            'on_way' => Order::where('status', 'out_for_delivery')->count(),
+            'delivered' => Order::where('status', 'delivered')->count(),
+        ];
+        $orders = Order::with(['customer', 'items', 'assignedRider'])
+            ->when($request->filled('q'), fn ($query) => $query->where(fn ($search) => $search->where('order_number', 'like', '%'.$request->q.'%')->orWhere('customer_name', 'like', '%'.$request->q.'%')->orWhereHas('assignedRider', fn ($rider) => $rider->where('name', 'like', '%'.$request->q.'%'))))
+            ->when($request->filled('status'), fn ($query) => $request->status === 'pending'
+                ? $query->whereIn('status', ['pending', 'confirmed', 'processing', 'preparing', 'refilling'])
+                : $query->where('status', $request->status))
+            ->when($request->filled('from'), fn ($query) => $query->whereDate('created_at', '>=', $request->from))
+            ->when($request->filled('to'), fn ($query) => $query->whereDate('created_at', '<=', $request->to))
+            ->latest()->paginate(15)->withQueryString();
         $drivers = User::where('role', 'driver')->orderBy('name')->get(['id', 'name', 'is_active']);
 
-        return view('orders.manage', compact('orders', 'drivers'));
+        return view('orders.manage', compact('orders', 'drivers', 'counts'));
     }
 
     public function update(Request $request, Order $order)

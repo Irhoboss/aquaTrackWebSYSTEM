@@ -32,10 +32,20 @@ class UserController extends Controller
             'email' => 'required|email|max:255|unique:users,email',
             'phone' => ['nullable', 'regex:/^[0-9+()\-\s]{7,20}$/'],
             'role' => ['required', Rule::in(['staff', 'driver'])],
+            'duty_status' => ['nullable', Rule::in(['on_duty', 'off_duty'])],
+            'vehicle_info' => 'nullable|string|max:120',
+            'vehicle_route' => 'nullable|string|max:180',
+            'vehicle_capacity_gallons' => 'nullable|integer|min:1|max:999',
         ]);
+        if ($data['role'] !== 'driver') {
+            unset($data['duty_status'], $data['vehicle_info'], $data['vehicle_route'], $data['vehicle_capacity_gallons']);
+        } else {
+            $data['duty_status'] = $data['duty_status'] ?? 'off_duty';
+        }
         $temp = Str::password(12, symbols: false);
         $user = User::create($data + ['password' => $temp, 'is_active' => true, 'must_change_password' => true]);
         Audit::log('user.created', $user, ['role' => $user->role]);
+        if ($user->role === 'driver') Audit::log('user.driver_details_updated', $user, ['duty_status' => $user->duty_status, 'vehicle_info' => $user->vehicle_info, 'vehicle_route' => $user->vehicle_route, 'vehicle_capacity_gallons' => $user->vehicle_capacity_gallons]);
         return redirect()->route('users.show', $user)->with('success', 'Account created.')->with('temp_password', $temp);
     }
 
@@ -54,7 +64,14 @@ class UserController extends Controller
             'email' => ['required', 'email', 'max:255', Rule::unique('users')->ignore($user->id)],
             'phone' => ['nullable', 'regex:/^[0-9+()\-\s]{7,20}$/'],
             'role' => ['required', Rule::in(array_keys(User::ROLES))],
+            'duty_status' => ['nullable', Rule::in(['on_duty', 'off_duty'])],
+            'vehicle_info' => 'nullable|string|max:120',
+            'vehicle_route' => 'nullable|string|max:180',
+            'vehicle_capacity_gallons' => 'nullable|integer|min:1|max:999',
         ]);
+        if ($user->role !== 'driver' && $data['role'] !== 'driver') unset($data['duty_status'], $data['vehicle_info'], $data['vehicle_route'], $data['vehicle_capacity_gallons']);
+        if ($data['role'] !== 'driver') unset($data['duty_status'], $data['vehicle_info'], $data['vehicle_route'], $data['vehicle_capacity_gallons']);
+        elseif (!array_key_exists('duty_status', $data) || $data['duty_status'] === null) $data['duty_status'] = $user->duty_status ?? 'off_duty';
         $data['is_active'] = $request->boolean('is_active');
         $self = $user->id === $request->user()->id;
 
@@ -73,6 +90,9 @@ class UserController extends Controller
         $user->update($data);
         if ($roleChanged) Audit::log('user.role_changed', $user, ['role' => $user->role]);
         if ($statusChanged) Audit::log($user->is_active ? 'user.activated' : 'user.deactivated', $user);
+        if ($roleChanged || array_intersect(['duty_status', 'vehicle_info', 'vehicle_route', 'vehicle_capacity_gallons'], array_keys($data))) {
+            Audit::log('user.driver_details_updated', $user, ['duty_status' => $user->duty_status, 'vehicle_info' => $user->vehicle_info, 'vehicle_route' => $user->vehicle_route, 'vehicle_capacity_gallons' => $user->vehicle_capacity_gallons]);
+        }
         Audit::log('user.updated', $user);
         return redirect()->route('users.show', $user)->with('success', 'Account updated.');
     }

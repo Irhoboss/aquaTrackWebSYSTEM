@@ -87,9 +87,10 @@ class PrivacyAndHardeningTest extends TestCase
             'delivery_address' => '1 Test Street',
             'delivery_fee_quote' => '25.50',
             'pricing_acknowledged' => '1',
+            'items' => [$product->id],
         ];
 
-        $this->actingAs($user)->withSession(['aq_cart' => [$product->id => 1]])
+        $this->actingAs($user)
             ->post(route('checkout.store'), $payload)
             ->assertRedirect();
 

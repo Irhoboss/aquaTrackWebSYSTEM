@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Device;
+use App\Models\Reading;
 use App\Support\Audit;
 use App\Support\Setting;
 use Illuminate\Http\Request;
@@ -15,7 +16,9 @@ class SettingController extends Controller
         $keys = array_keys(config('aquatrack.defaults'));
         return view('settings.index', [
             's' => collect($keys)->mapWithKeys(fn ($k) => [$k => Setting::get($k)])->all(),
+            'defaults' => config('aquatrack.defaults'),
             'devices' => Device::orderBy('name')->get(),
+            'latestReading' => Reading::with('device')->latest('measured_at')->first(),
         ]);
     }
 

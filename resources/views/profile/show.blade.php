@@ -1,31 +1,57 @@
 @extends('layouts.app')
 @section('title', 'My profile')
 @section('content')
-<div class="profile-layout">
-  <div>
+<div class="profile-layout {{ $user->role === 'driver' ? 'profile-driver-layout' : '' }} {{ $user->role === 'customer' ? 'profile-customer-layout' : '' }}">
+  <aside class="profile-sidebar">
     <div class="at-card card-body-pad text-center profile-summary">
       @if($user->avatar_url)<img id="avatarPreview" src="{{ $user->avatar_url }}" class="at-avatar lg mb-3" alt="Profile photo">
       @else<span id="avatarInitials" class="at-avatar lg mb-3">{{ $user->initials }}</span><img id="avatarPreview" class="at-avatar lg mb-3 d-none" alt="Profile photo preview">@endif
       <h2 class="h5 mb-0 profile-name">{{ $user->name }}</h2>
       <div class="text-muted small mb-2">{{ '@'.$user->username }}</div>
-      <span class="pill pill-info">{{ $user->role_label }}</span> <span class="pill pill-{{ $user->is_active ? 'ok' : 'muted' }}">{{ $user->is_active ? 'Active' : 'Inactive' }}</span>
+      <div class="profile-badges"><span class="pill pill-info">{{ $user->role_label }}</span><span class="pill pill-{{ $user->is_active ? 'ok' : 'muted' }}">{{ $user->is_active ? 'Active' : 'Inactive' }}</span></div>
       <hr>
       <dl class="text-start small mb-0">
         <dt>Account created</dt><dd>@dt($user->created_at)</dd>
         <dt>Last sign-in</dt><dd class="mb-0">{{ $user->last_login_at ? \App\Support\Fmt::dt($user->last_login_at) : '—' }}</dd>
       </dl>
     </div>
-    <div class="at-card mt-3 profile-activity">
-      <div class="card-head"><h2>My activity</h2></div>
-      @forelse($activity as $l)
-        <div class="px-3 py-2 border-top" style="border-color:var(--at-line)!important"><div class="fw-bold small">{{ $l->action }} <span class="fw-normal text-muted">{{ $l->subject_label }}</span></div><div class="small text-muted">@dt($l->created_at)</div></div>
-      @empty @include('partials.empty', ['icon' => 'bi-journal', 'title' => 'No activity yet']) @endforelse
-      <div class="p-3 profile-pagination">{{ $activity->links() }}</div>
-    </div>
-  </div>
+    @if($user->role === 'driver')
+      <section class="at-card card-body-pad profile-extra-card driver-duty-card">
+        <h2 class="h6 mb-3"><i class="bi bi-truck" aria-hidden="true"></i>Duty &amp; Vehicle Info</h2>
+        <div class="driver-duty-status">
+          <span class="small fw-semibold">Duty Status</span>
+          <form method="post" action="{{ route('profile.duty.update') }}" class="driver-duty-control">@csrf @method('PUT')
+            @php($onDuty = ($user->duty_status ?? 'off_duty') === 'on_duty')<input type="hidden" name="duty_status" value="{{ $onDuty ? 'on_duty' : 'off_duty' }}"><label class="driver-duty-switch"><input type="checkbox" role="switch" data-duty-switch aria-label="Duty status" @checked($onDuty)><span aria-hidden="true"></span></label><span class="small fw-semibold {{ $onDuty ? '' : 'is-off-duty' }}" data-duty-label>{{ $onDuty ? 'On Duty' : 'Off Duty' }}</span>
+          </form>
+        </div>
+        <div class="driver-vehicle-details">
+          <div class="driver-vehicle-detail"><i class="bi bi-truck" aria-hidden="true"></i><div><span>Assigned Vehicle</span><strong>{{ $user->vehicle_info ?: 'Not assigned yet' }}</strong></div></div>
+          <div class="driver-vehicle-detail"><i class="bi bi-geo-alt" aria-hidden="true"></i><div><span>Route</span><strong>{{ $user->vehicle_route ?: 'No route assigned' }}</strong></div></div>
+        </div>
+      </section>
+      <section class="at-card card-body-pad profile-extra-card driver-delivery-summary"><h2 class="h6 mb-3"><i class="bi bi-box-seam me-2"></i>Delivery Summary</h2><div class="row g-2"><div class="col-6"><div class="at-tile"><div class="v">{{ $profileExtras['deliverySummary']['today'] }}</div><div class="l">Completed today</div></div></div><div class="col-6"><div class="at-tile"><div class="v">{{ $profileExtras['deliverySummary']['gallons'] }}</div><div class="l">Gallons delivered</div></div></div></div></section>
+    @elseif(in_array($user->role, ['admin','owner','manager','staff'], true))
+      <section class="at-card card-body-pad mt-3 profile-extra-card profile-station-card">
+        <h2 class="h6 mb-3"><i class="bi bi-info-circle me-2"></i>Station info</h2>
+        <div class="fw-semibold">{{ \App\Support\Setting::get('station_name', 'AquaTrack Station') }}</div>
+        <div class="small text-muted mt-2"><i class="bi bi-geo-alt me-1"></i>{{ \App\Support\Setting::get('station_address') ?: 'Nasugbu, Batangas' }}</div>
+        <div class="small mt-2"><i class="bi bi-activity me-1"></i>pH Sensor: @if(($profileExtras['stationOverview']['device']?->isOnline() ?? false))<span class="text-success fw-semibold">Online</span>@else<span class="text-muted">Offline</span>@endif @if($profileExtras['stationOverview']['reading'])({{ number_format((float)$profileExtras['stationOverview']['reading']->ph_value, 2) }} pH)@endif</div>
+        @can('settings.manage')<a class="btn btn-soft btn-sm mt-3 align-self-center" href="{{ route('settings.index') }}"><i class="bi bi-sliders me-1"></i>Quick Edit Settings</a>@endcan
+      </section>
+      <section class="at-card card-body-pad mt-3 profile-extra-card">
+        <h2 class="h6 mb-3"><i class="bi bi-grid-1x2 me-2"></i>Station overview</h2>
+        <div class="row g-2"><div class="col-6"><div class="at-tile"><div class="v">{{ $profileExtras['stationOverview']['staff'] }}</div><div class="l">Active Staff</div></div></div><div class="col-6"><div class="at-tile"><div class="v">{{ $profileExtras['stationOverview']['customers'] }}</div><div class="l">Total Customers</div></div></div></div>
+        <div class="small text-muted mt-2">Operational Summary</div>
+      </section>
+    @elseif($user->role === 'customer')
+      <section class="at-card card-body-pad mt-3 profile-extra-card"><h2 class="h6 mb-3">Default delivery address</h2><div class="d-flex gap-2 align-items-start mb-3"><i class="bi bi-geo-alt text-success mt-1"></i><div>{{ $user->default_delivery_address ?: 'No default address saved yet.' }}<div class="small text-muted">{{ $user->default_delivery_notes }}</div></div></div><details class="profile-address-edit"><summary class="btn btn-soft btn-sm">{{ $user->default_delivery_address ? 'Edit address' : 'Add address' }}</summary><form method="post" action="{{ route('profile.delivery-address.update') }}" class="vstack gap-2 mt-3">@csrf @method('PUT')<label class="form-label mb-0" for="default_delivery_address">Delivery address</label><textarea class="form-control" id="default_delivery_address" name="default_delivery_address" rows="3" maxlength="1000" required>{{ old('default_delivery_address', $user->default_delivery_address) }}</textarea><label class="form-label mb-0" for="default_delivery_notes">Delivery notes</label><textarea class="form-control" id="default_delivery_notes" name="default_delivery_notes" rows="2" maxlength="1000">{{ old('default_delivery_notes', $user->default_delivery_notes) }}</textarea><button class="btn btn-primary btn-sm align-self-start">Save address</button></form></details></section>
+      <section class="at-card card-body-pad mt-3 profile-extra-card"><h2 class="h6 mb-3">Order &amp; Gallon Summary</h2><div class="row g-2"><div class="col-6"><div class="at-tile"><div class="v">{{ $profileExtras['customerSummary']['orders'] }}</div><div class="l">Total orders</div></div></div><div class="col-6"><div class="at-tile"><div class="v">{{ $profileExtras['customerSummary']['borrowedGallons'] }}</div><div class="l">Borrowed gallons</div></div></div></div></section>
+    @endif
+  </aside>
 
-  <div class="vstack gap-3 profile-settings">
-    <div class="at-card card-body-pad">
+  <main class="profile-main {{ $user->role === 'customer' ? 'customer-profile-main' : '' }}">
+   <div class="profile-settings-grid">
+    <div class="at-card card-body-pad profile-edit-card">
       <h2 class="h6 mb-3">Edit profile</h2>
       <form method="post" action="{{ route('profile.update') }}" enctype="multipart/form-data" class="row g-3">
         @csrf @method('PUT')
@@ -42,7 +68,7 @@
       <div class="small text-muted mt-2">Your role and account status can only be changed by an administrator.</div>
     </div>
 
-    <div class="at-card card-body-pad" id="password">
+    <div class="at-card card-body-pad profile-password-card" id="password">
       <h2 class="h6 mb-3">Change password</h2>
       @if($passwordOtpPending)
         <p class="small text-muted">Enter the verification code sent to {{ $user->email }} to confirm your password change.</p>
@@ -71,7 +97,7 @@
     </div>
 
     @if($user->role === 'customer')
-      <section class="at-card card-body-pad border-danger">
+      <section class="at-card card-body-pad border-danger profile-delete-card">
         <h2 class="h6 text-danger">Delete account</h2>
         <p class="small text-muted">This permanently disables your account and removes your profile, contact details, feedback, and support messages. Order totals and items are retained with the customer identity and delivery details anonymized.</p>
         <form method="post" action="{{ route('profile.account.destroy') }}" class="row g-3" data-confirm="Permanently delete your AquaTrack account and anonymize its order records?" data-confirm-label="Delete account">
@@ -82,7 +108,18 @@
         </form>
       </section>
     @endif
-  </div>
+   </div>
+   @if($user->role !== 'customer')
+   <div class="at-card profile-activity">
+     <div class="card-head"><h2>My activity</h2>@can('audit.view')<a class="small fw-bold" href="{{ route('audit.index') }}">View all</a>@endcan</div>
+     @forelse($activity as $l)
+       @php($activityLabel = ['login' => 'Login', 'logout' => 'Logout', 'login.google' => 'Google login', 'order.status_updated' => 'Order status updated', 'driver.order_status_updated' => 'Order status updated', 'order.rider_assigned' => 'Rider assigned', 'user.driver_details_updated' => 'Vehicle details updated', 'driver.duty_status_updated' => 'Duty status updated'][$l->action] ?? \Illuminate\Support\Str::headline(str_replace('.', ' ', $l->action)))
+       <div class="px-3 py-2 border-top" style="border-color:var(--at-line)!important"><div class="fw-bold small">{{ $activityLabel }} <span class="fw-normal text-muted">{{ $l->subject_label }}</span></div><div class="small text-muted">@dt($l->created_at)</div></div>
+     @empty @include('partials.empty', ['icon' => 'bi-journal', 'title' => 'No activity yet']) @endforelse
+     @if($activity instanceof \Illuminate\Contracts\Pagination\Paginator)<div class="p-3 profile-pagination">{{ $activity->links() }}</div>@endif
+   </div>
+   @endif
+  </main>
 </div>
 @endsection
 

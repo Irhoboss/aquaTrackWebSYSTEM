@@ -4,20 +4,36 @@
     const authTabs = document.querySelectorAll('[data-auth-tab]');
     const authPanels = document.querySelectorAll('[data-auth-panel]');
     const authPanelContainer = document.querySelector('[data-auth-panel-container]');
+    document.addEventListener('change', event => {
+        const dutySwitch = event.target.closest('[data-duty-switch]');
+        if (!dutySwitch) return;
+        const form = dutySwitch.closest('form');
+        if (!form) return;
+        form.elements.duty_status.value = dutySwitch.checked ? 'on_duty' : 'off_duty';
+        const label = form.querySelector('[data-duty-label]');
+        if (label) {
+            label.textContent = dutySwitch.checked ? 'On Duty' : 'Off Duty';
+            label.classList.toggle('is-off-duty', !dutySwitch.checked);
+        }
+        form.requestSubmit();
+    });
     const tiltCards = document.querySelectorAll('[data-tilt-card]');
     if (tiltCards.length && matchMedia('(pointer:fine)').matches && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
         tiltCards.forEach(card => {
+            const tiltStrength = Number(card.dataset.tiltStrength) || 5;
             card.addEventListener('pointermove', event => {
                 const bounds = card.getBoundingClientRect();
                 const x = (event.clientX - bounds.left) / bounds.width;
                 const y = (event.clientY - bounds.top) / bounds.height;
-                card.style.setProperty('--tilt-x', `${(0.5 - y) * 5}deg`);
-                card.style.setProperty('--tilt-y', `${(x - 0.5) * 5}deg`);
+                const rotateX = (0.5 - y) * tiltStrength + 3;
+                const rotateY = (x - 0.5) * tiltStrength - 3;
+                card.style.transform = `perspective(650px) rotateX(${rotateX}deg) rotateY(${rotateY}deg) translateY(-12px) scale(1.04)`;
+                card.style.boxShadow = '0 32px 76px rgba(15, 118, 110, .42)';
                 card.classList.add('is-tilting');
             }, { passive: true });
             const resetTilt = () => {
-                card.style.removeProperty('--tilt-x');
-                card.style.removeProperty('--tilt-y');
+                card.style.removeProperty('transform');
+                card.style.removeProperty('box-shadow');
                 card.classList.remove('is-tilting');
             };
             card.addEventListener('pointerleave', resetTilt);
@@ -305,7 +321,6 @@
                 return;
             }
         }
-        if (f.dataset.confirmed === '1') delete f.dataset.confirmed;
         if (f.dataset.confirm && f.dataset.confirmed !== '1') {
             e.preventDefault();
             confirmForm = f;

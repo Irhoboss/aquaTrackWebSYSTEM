@@ -11,7 +11,7 @@ class User extends Authenticatable
 {
     use HasFactory;
 
-    protected $fillable = ['name', 'username', 'email', 'phone', 'role', 'is_active', 'must_change_password', 'avatar', 'password'];
+    protected $fillable = ['name', 'username', 'email', 'phone', 'role', 'is_active', 'must_change_password', 'avatar', 'password', 'duty_status', 'vehicle_info', 'vehicle_route', 'vehicle_capacity_gallons', 'default_delivery_address', 'default_delivery_notes'];
     protected $hidden = ['password', 'remember_token'];
 
     protected function casts(): array
@@ -35,6 +35,7 @@ class User extends Authenticatable
     ];
 
     public function inbox(): HasMany { return $this->hasMany(UserNotification::class); }
+    public function cartItems(): HasMany { return $this->hasMany(CartItem::class); }
     public function auditLogs(): HasMany { return $this->hasMany(AuditLog::class); }
     public function attendanceRecords(): HasMany { return $this->hasMany(AttendanceRecord::class); }
 

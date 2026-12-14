@@ -103,6 +103,8 @@ Route::middleware(['auth', 'active'])->group(function () {
     // Profile (everyone)
     Route::get('/profile', [ProfileController::class, 'show'])->name('profile.show');
     Route::put('/profile', [ProfileController::class, 'update'])->name('profile.update');
+    Route::put('/profile/duty', [ProfileController::class, 'updateDuty'])->name('profile.duty.update');
+    Route::put('/profile/delivery-address', [ProfileController::class, 'saveDeliveryAddress'])->name('profile.delivery-address.update');
     Route::put('/profile/password', [ProfileController::class, 'password'])->name('profile.password');
     Route::post('/profile/password/otp/verify', [ProfileController::class, 'verifyPasswordOtp'])->name('profile.password.otp.verify');
     Route::post('/profile/password/otp/resend', [ProfileController::class, 'resendPasswordOtp'])->name('profile.password.otp.resend');
