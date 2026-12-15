@@ -32,7 +32,7 @@ class CoreOperationsTest extends TestCase
         $this->actingAs($admin);
 
         foreach ([
-            '/', '/dashboard', '/alerts', '/audit', '/attendance',
+            '/dashboard', '/alerts', '/audit', '/attendance',
             '/monitoring', '/monitoring/live', '/readings', '/readings/print', '/reports', '/settings',
             '/users', '/containers', '/orders/manage', '/notifications', '/support-chat', '/profile',
         ] as $path) {
@@ -42,7 +42,7 @@ class CoreOperationsTest extends TestCase
         $this->get('/orders/manage')->assertSee('orders-inspo-head', false)->assertSee('orders-filters', false);
         $this->get('/profile')->assertSee('Station info')->assertSee('Station overview');
         $this->get('/settings')->assertSee('settings-page', false);
-        $this->get('/')->assertSee('data-scroll-progress', false);
+        $this->get('/')->assertRedirect(route('dashboard'));
 
         $this->get('/containers-export')->assertOk();
         $this->get('/readings/export')->assertOk();

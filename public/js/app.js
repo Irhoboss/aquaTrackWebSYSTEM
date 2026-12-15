@@ -235,4 +235,53 @@
   poll();
   setInterval(poll, 3000);
   document.addEventListener('visibilitychange', () => { if (!document.hidden) poll(); });
+
+  /* Refresh operational lists after another session changes their records. */
+  const liveRefreshTarget = $('[data-live-refresh-url]');
+  if (liveRefreshTarget) {
+    let knownVersion = null;
+    let pendingRefresh = false;
+    let checkingVersion = false;
+    let dirtyForm = false;
+    document.addEventListener('input', event => { if (event.target.closest('form')) dirtyForm = true; }, true);
+    document.addEventListener('change', event => { if (event.target.closest('form')) dirtyForm = true; }, true);
+
+    const showPendingRefresh = () => {
+      if (document.getElementById('liveRefreshNotice')) return;
+      const notice = document.createElement('button');
+      notice.type = 'button';
+      notice.id = 'liveRefreshNotice';
+      notice.className = 'btn btn-primary live-refresh-notice';
+      notice.textContent = 'New updates are ready · Refresh';
+      notice.addEventListener('click', () => location.reload());
+      document.body.append(notice);
+    };
+
+    const checkVersion = async() => {
+      if (document.hidden || checkingVersion) return;
+      checkingVersion = true;
+      try {
+        const response = await fetch(liveRefreshTarget.dataset.liveRefreshUrl, {
+          headers: { Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
+          credentials: 'same-origin', cache: 'no-store'
+        });
+        if (!response.ok) return;
+        const result = await response.json();
+        if (knownVersion === null) { knownVersion = result.version; return; }
+        if (result.version !== knownVersion) {
+          knownVersion = result.version;
+          pendingRefresh = true;
+        }
+        if (pendingRefresh) {
+          if (dirtyForm) showPendingRefresh();
+          else location.reload();
+        }
+      } catch { /* Retry on the next poll. */ }
+      finally { checkingVersion = false; }
+    };
+
+    checkVersion();
+    window.setInterval(checkVersion, 5000);
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) checkVersion(); });
+  }
 })();

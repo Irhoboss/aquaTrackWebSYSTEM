@@ -16,7 +16,7 @@
   <a class="btn btn-soft" href="{{ request()->fullUrlWithQuery(['export' => 'csv']) }}"><i class="bi bi-download me-1"></i>Download CSV</a>
   <a class="btn btn-soft" target="_blank" href="{{ request()->fullUrlWithQuery(['print' => 1]) }}"><i class="bi bi-printer me-1"></i>Print version</a>
   <button class="btn btn-primary ms-auto" type="button" data-report-refresh><i class="bi bi-arrow-clockwise me-1"></i>Refresh now</button>
-  <span class="small text-muted align-self-center" data-report-updated role="status" aria-live="polite">Live updates every 15 seconds</span>
+  <span class="small text-muted align-self-center" data-report-updated role="status" aria-live="polite">Live updates every 5 seconds</span>
 </div>
 
 <div id="reportLiveContent" data-fragment-url="{{ request()->fullUrlWithQuery(['fragment' => 1]) }}">
@@ -76,7 +76,7 @@
     if (refreshing || document.hidden) return;
     refreshing = true;
     refreshButton.disabled = true;
-    updated.textContent = 'Updating reports…';
+    updated.textContent = 'Updating reports...';
     try {
       const response = await fetch(content.dataset.fragmentUrl, {
         headers: { 'X-Requested-With': 'XMLHttpRequest', 'Accept': 'text/html' },
@@ -86,7 +86,7 @@
       if (!response.ok) throw new Error(`Report refresh failed (${response.status}).`);
       content.innerHTML = await response.text();
       renderCharts();
-      updated.textContent = `Updated ${new Intl.DateTimeFormat(undefined, { hour: 'numeric', minute: '2-digit', second: '2-digit' }).format(new Date())} · Live updates every 15 seconds`;
+      updated.textContent = `Updated ${new Intl.DateTimeFormat(undefined, { hour: 'numeric', minute: '2-digit', second: '2-digit' }).format(new Date())} Â· Live updates every 5 seconds`;
     } catch (error) {
       updated.textContent = 'Could not update reports. Check your connection and try again.';
       console.error(error);
@@ -98,7 +98,7 @@
 
   renderCharts();
   refreshButton.addEventListener('click', refresh);
-  window.setInterval(refresh, 15000);
+  window.setInterval(refresh, 5000);
   document.addEventListener('visibilitychange', () => {
     if (!document.hidden) refresh();
   });

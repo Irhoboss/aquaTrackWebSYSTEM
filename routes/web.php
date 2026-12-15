@@ -8,6 +8,7 @@ use App\Http\Controllers\ContainerController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\DriverController;
 use App\Http\Controllers\LegalController;
+use App\Http\Controllers\LiveRefreshController;
 use App\Http\Controllers\MonitoringController;
 use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\OrderManagementController;
@@ -27,8 +28,27 @@ Route::get('/privacy-policy', [LegalController::class, 'privacy'])->name('legal.
 Route::get('/terms-of-service', [LegalController::class, 'terms'])->name('legal.terms');
 Route::get('/refund-policy', [LegalController::class, 'refunds'])->name('legal.refunds');
 Route::get('/cookie-policy', [LegalController::class, 'cookies'])->name('legal.cookies');
+Route::get('/contact', fn () => redirect()->to(route('home').'#contact'))->name('contact');
+Route::get('/live/version', [LiveRefreshController::class, 'systemVersion'])->name('system.live.version');
 
 Route::get('/', function () {
+    // Keep signed-in users inside their role workspace when browser history
+    // returns to the public home page. They can reach the landing page after
+    // signing out through the normal POST /logout flow.
+    if ($user = request()->user()) {
+        $destination = match ($user->role) {
+            'customer' => 'store.index',
+            'driver' => 'driver.dashboard',
+            'manager' => 'monitoring.index',
+            'admin', 'owner', 'staff' => 'dashboard',
+            default => null,
+        };
+
+        if ($destination) {
+            return redirect()->route($destination);
+        }
+    }
+
     $products = Product::query()
         ->where('is_active', true)
         ->where('stock', '>', 0)
@@ -68,6 +88,9 @@ Route::middleware('guest')->group(function () {
 });
 
 Route::middleware(['auth', 'active'])->group(function () {
+    Route::get('/live/{section}/version', [LiveRefreshController::class, 'version'])
+        ->whereIn('section', ['orders', 'alerts', 'containers'])
+        ->name('live.version');
     Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
     Route::get('/shop', [StorefrontController::class, 'index'])->middleware('can:shop.view')->name('store.index');
     Route::middleware('can:shop.view')->group(function () {

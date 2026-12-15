@@ -2,7 +2,7 @@
 @section('title', 'Orders')
 @section('subtitle', 'Confirm orders and prepare deliveries')
 @section('content')
-<section class="orders-inspo-head" aria-label="Order overview">
+<section class="orders-inspo-head" aria-label="Order overview" data-live-refresh-url="{{ route('live.version', 'orders') }}">
   @foreach([['all','All orders',$counts['all'],'bi-receipt'],['pending','Pending / received',$counts['pending'],'bi-hourglass-split'],['on_way','Out for delivery',$counts['on_way'],'bi-truck'],['delivered','Delivered',$counts['delivered'],'bi-check2-circle']] as [$key,$label,$value,$icon])
     <div class="at-card orders-stat-card"><span>{{ $label }}</span><strong>{{ $value }}</strong><i class="bi {{ $icon }}" aria-hidden="true"></i></div>
   @endforeach
@@ -16,8 +16,8 @@
     <a class="{{ request('status') === 'delivered' ? 'active' : '' }}" href="{{ route('operations.orders.index', array_merge(request()->except('page'), ['status'=>'delivered'])) }}">Delivered ({{ $counts['delivered'] }})</a>
   </div>
   <details class="orders-date-filter">
-    <summary><i class="bi bi-funnel me-1" aria-hidden="true"></i>Filter by Date</summary>
-    <div class="orders-date-panel"><label>From<input class="form-control" type="date" name="from" value="{{ request('from') }}"></label><label>To<input class="form-control" type="date" name="to" value="{{ request('to') }}"></label><button class="btn btn-soft" type="submit">Apply</button></div>
+    <summary class="orders-date-trigger btn-icon-quiet" title="Filter by date" aria-label="Filter by date"><i class="bi bi-funnel" aria-hidden="true"></i><span class="visually-hidden">Filter by date</span></summary>
+    <div class="orders-date-panel"><label>From<input class="form-control" type="date" name="from" value="{{ request('from') }}"></label><label>To<input class="form-control" type="date" name="to" value="{{ request('to') }}"></label><button class="btn btn-icon-quiet" type="submit" title="Apply date filter" aria-label="Apply date filter"><i class="bi bi-check-lg" aria-hidden="true"></i></button></div>
   </details>
   @if(request('status'))<input type="hidden" name="status" value="{{ request('status') }}">@endif
 </form>
@@ -43,24 +43,24 @@
                         <option value="{{ $driver->id }}" @selected((int) $order->assigned_driver_id === $driver->id)>{{ $driver->name }}{{ $driver->is_active ? '' : ' (inactive)' }}</option>
                       @endforeach
                     </select>
-                    <button class="btn btn-soft btn-sm" type="submit">Save rider</button>
+                    <button class="btn btn-icon-quiet" type="submit" title="Save rider" aria-label="Save rider"><i class="bi bi-person-check" aria-hidden="true"></i></button>
                   </form>
                     @if($drivers->where('is_active', true)->isEmpty())<span class="small text-danger">No active driver accounts are available to assign.</span>@endif
                 @endif
                 @if(in_array($order->status, ['delivered', 'cancelled'], true))
-                  <div class="orders-manage-readonly"><select class="form-select form-select-sm" disabled><option>{{ $order->assignedRider?->name ?? 'Unassigned' }}</option></select><button class="btn btn-soft btn-sm" type="button" disabled>Save rider</button></div>
+                  <div class="orders-manage-readonly"><select class="form-select form-select-sm" disabled><option>{{ $order->assignedRider?->name ?? 'Unassigned' }}</option></select><button class="btn btn-icon-quiet" type="button" title="Save rider" aria-label="Save rider" disabled><i class="bi bi-person-check" aria-hidden="true"></i></button></div>
                 @endif
               @endcan
           </div>
           <strong class="orders-manage-total">₱{{ number_format($order->total, 2) }}</strong>
           @if($nextStatuses)
             <form class="orders-manage-actions" method="post" action="{{ route('operations.orders.status', $order) }}" data-cancel-confirm="Cancel order {{ $order->order_number }}? Its reserved product stock will be returned." data-cancel-label="Cancel order">@csrf @method('PATCH')
-              <label for="order-next-{{ $order->id }}">Order status</label><select class="form-select form-select-sm" id="order-next-{{ $order->id }}" name="status" required><option value="" selected>{{ $order->status_label }}</option>@foreach($nextStatuses as $status)<option value="{{ $status }}">{{ ['processing' => 'Processing', 'refilling' => 'Refilling', 'out_for_delivery' => 'On the way', 'cancelled' => 'Cancel order'][$status] }}</option>@endforeach</select><button class="btn btn-primary btn-sm orders-manage-save" type="submit"><i class="bi bi-check-lg d-sm-none"></i><span>Save</span></button>
+              <label for="order-next-{{ $order->id }}">Order status</label><select class="form-select form-select-sm" id="order-next-{{ $order->id }}" name="status" required><option value="" selected>{{ $order->status_label }}</option>@foreach($nextStatuses as $status)<option value="{{ $status }}">{{ ['processing' => 'Processing', 'refilling' => 'Refilling', 'out_for_delivery' => 'On the way', 'cancelled' => 'Cancel order'][$status] }}</option>@endforeach</select><button class="btn btn-icon-quiet orders-manage-save" type="submit" title="Save order status" aria-label="Save order status"><i class="bi bi-check-lg" aria-hidden="true"></i></button>
             </form>
           @else
             <div class="orders-manage-actions orders-manage-actions-static" aria-label="Order status: {{ $order->status_label }}">
               <label>Order status</label><select class="form-select form-select-sm" disabled><option>{{ $order->status_label }}</option></select>
-              <button class="btn btn-primary btn-sm orders-manage-save" type="button" disabled><span>Save</span></button>
+              <button class="btn btn-icon-quiet orders-manage-save" type="button" title="Save order status" aria-label="Save order status" disabled><i class="bi bi-check-lg" aria-hidden="true"></i></button>
             </div>
           @endif
         </article>

@@ -472,7 +472,55 @@
                 }
             } catch (e) { /* retry on the next interval */ }
         };
-        setInterval(refreshUnread, 30000);
+        setInterval(refreshUnread, 10000);
+    }
+
+    // One shared refresh signal keeps every page current after successful app writes.
+    const liveVersionUrl = document.querySelector('meta[name="live-version-url"]')?.content;
+    if (liveVersionUrl) {
+        let knownVersion = null;
+        let checking = false;
+        let pendingRefresh = false;
+        let editingForm = false;
+        document.addEventListener('input', event => { if (event.target.closest('form')) editingForm = true; }, true);
+        document.addEventListener('change', event => { if (event.target.closest('form')) editingForm = true; }, true);
+
+        const showRefreshNotice = () => {
+            if (document.getElementById('liveRefreshNotice')) return;
+            const notice = document.createElement('button');
+            notice.type = 'button';
+            notice.id = 'liveRefreshNotice';
+            notice.className = 'btn btn-primary live-refresh-notice';
+            notice.textContent = 'New updates are ready · Refresh';
+            notice.addEventListener('click', () => window.location.reload());
+            document.body.append(notice);
+        };
+
+        const checkLiveVersion = async() => {
+            if (document.hidden || checking) return;
+            checking = true;
+            try {
+                const response = await fetch(liveVersionUrl, {
+                    headers: { Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
+                    credentials: 'same-origin', cache: 'no-store'
+                });
+                if (!response.ok) return;
+                const data = await response.json();
+                if (knownVersion === null) { knownVersion = data.version; return; }
+                if (data.version !== knownVersion) {
+                    knownVersion = data.version;
+                    pendingRefresh = true;
+                }
+                if (!pendingRefresh) return;
+                if (editingForm) showRefreshNotice();
+                else window.location.reload();
+            } catch { /* Retry on the next poll. */ }
+            finally { checking = false; }
+        };
+
+        checkLiveVersion();
+        window.setInterval(checkLiveVersion, 5000);
+        document.addEventListener('visibilitychange', () => { if (!document.hidden) checkLiveVersion(); });
     }
 
     // Use a short liquid cover only for the main public/auth/dashboard routes.

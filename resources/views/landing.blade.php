@@ -4,6 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="description" content="AquaTrack water delivery and quality monitoring, brought together in one simple service.">
+  <meta name="live-version-url" content="{{ route('system.live.version') }}">
   <title>{{ $brand['name'] ?? 'AquaTrack' }} · Water made simple</title>
   @if(!empty($brand['favicon']))<link rel="icon" href="{{ $brand['favicon'] }}">@endif
   <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
@@ -132,7 +133,7 @@
     </section>
 
     <section class="landing-contact landing-section" id="contact">
-      <div class="landing-contact-card landing-glass aq-tilt-card" data-tilt-card><div class="landing-contact-icon"><i class="bi bi-chat-heart"></i></div><div><span class="landing-eyebrow">HERE WHEN YOU NEED US</span><h2>Questions about your water order?</h2><p>Sign in to message the AquaTrack team and get help with your account or delivery.</p></div><a class="btn btn-primary" href="{{ route('login') }}">Contact customer care <i class="bi bi-arrow-right"></i></a></div>
+      <div class="landing-contact-card landing-glass aq-tilt-card" data-tilt-card><div class="landing-contact-icon"><i class="bi bi-chat-heart"></i></div><div><span class="landing-eyebrow">HERE WHEN YOU NEED US</span><h2>Questions about your water order?</h2><p>Sign in to message the AquaTrack team and get help with your account or delivery.</p></div><a class="btn btn-primary" href="{{ route('support-chat.index') }}">Contact customer care <i class="bi bi-arrow-right"></i></a></div>
     </section>
   </main>
 

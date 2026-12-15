@@ -13,14 +13,20 @@ class LegalController extends Controller
             ['Your information', [
                 'AquaTrack uses account name, username, email address, and an optional phone number to create and secure an account. Orders require a recipient name, contact number, delivery address, selected items, and any note you choose to provide.',
                 'The system also processes sensor readings and operational records. Security logs may include request metadata needed to protect accounts and investigate abuse.',
+                'The service also stores profile photos if uploaded, saved delivery addresses, cart contents, support messages, and staff or driver details needed for operations. AquaTrack does not collect payment card details because online card payments are not processed in the app.',
             ]],
             ['How information is used', [
                 'Information is used to authenticate users, manage station operations, fulfil and update orders, send requested verification messages, and protect the service. We do not sell personal information or use it for targeted advertising.',
                 'Google receives information when you choose Google sign-in. Email and hosting providers may process information to deliver the service; the exact provider depends on the deployment configuration.',
+                'Order details are available to station personnel who process orders and to the driver assigned to a delivery. Contact support messages are available to active owner/admin, manager, and support staff accounts, so the message is handled by the station team rather than one named person.',
             ]],
             ['Retention and your choices', [
                 'Buyer customers may update their profile or delete their account from the profile page. Staff and operational account holders should contact the station owner or configured privacy contact to request deletion. When a buyer account is deleted, contact details are removed from retained order records; non-identifying order records may remain for fulfilment, operational, or legal recordkeeping.',
                 'Some security records may be retained only as long as needed for service protection. No fixed retention period has been configured in this application.',
+            ]],
+            ['Your privacy requests', [
+                'You may contact the station to ask whether it processes your personal information, request access or correction, or ask about objection, erasure or blocking, and data portability. Requests are reviewed under applicable law; some records may need to be retained for an active order, security, or other legal obligations.',
+                'You may also contact the National Privacy Commission about your data privacy rights.',
             ]],
             ['Children', [
                 'A person under 18 may use an account only when a parent or legal guardian creates or supervises the account and provides consent. The app records an age/guardian acknowledgement, not a date of birth.',
@@ -95,14 +101,23 @@ class LegalController extends Controller
 
     private function page(string $title, array $sections): View
     {
+        $settings = [];
+        try {
+            foreach (['legal_operator_name', 'station_name', 'station_address', 'station_contact', 'privacy_contact_email'] as $key) {
+                $settings[$key] = Setting::get($key);
+            }
+        } catch (\Throwable) {
+            // Keep public policy pages readable if station settings cannot be loaded.
+        }
+
         return view('legal.show', [
             'title' => $title,
             'sections' => $sections,
-            'operatorName' => Setting::get('legal_operator_name'),
-            'stationName' => Setting::get('station_name'),
-            'stationAddress' => Setting::get('station_address'),
-            'stationContact' => Setting::get('station_contact'),
-            'privacyContact' => Setting::get('privacy_contact_email'),
+            'operatorName' => $settings['legal_operator_name'] ?? null,
+            'stationName' => $settings['station_name'] ?? null,
+            'stationAddress' => $settings['station_address'] ?? null,
+            'stationContact' => $settings['station_contact'] ?? null,
+            'privacyContact' => $settings['privacy_contact_email'] ?? null,
         ]);
     }
 }

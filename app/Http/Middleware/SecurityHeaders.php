@@ -29,6 +29,12 @@ class SecurityHeaders
             "default-src 'self'; img-src 'self' data: blob:; script-src 'self' 'nonce-{$nonce}' https://cdn.jsdelivr.net https://cdnjs.cloudflare.com https://unpkg.com; style-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; font-src 'self' https://cdn.jsdelivr.net data:; connect-src 'self'; worker-src 'self' blob:; form-action 'self' https://accounts.google.com; base-uri 'self'; frame-ancestors ".($isSupportChatWidget ? "'self'" : "'none'")."; object-src 'none'"
         );
 
+        if (! $request->is('api/*')) {
+            $response->headers->set('Cache-Control', 'no-store, no-cache, must-revalidate, private');
+            $response->headers->set('Pragma', 'no-cache');
+            $response->headers->set('Expires', '0');
+        }
+
         if ($request->isSecure()) {
             $response->headers->set('Strict-Transport-Security', 'max-age=31536000');
         }

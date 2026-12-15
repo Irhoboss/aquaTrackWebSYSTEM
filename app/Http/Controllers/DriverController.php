@@ -14,12 +14,24 @@ class DriverController extends Controller
 {
     public function index(Request $request)
     {
-        $orders = Order::with('customer')->whereIn('status', ['out_for_delivery', 'delivery_failed'])
-            ->where('assigned_driver_id', $request->user()->id)
+        $driverId = $request->user()->id;
+        $deliveryQuery = Order::whereIn('status', ['out_for_delivery', 'delivery_failed'])
+            ->where('assigned_driver_id', $driverId);
+        $orders = (clone $deliveryQuery)->with('customer')
             ->latest()->limit(30)->get();
         $containers = Container::whereIn('status', ['available', 'in_use'])->orderBy('code')->limit(30)->get();
+        $containersCount = Container::whereIn('status', ['available', 'in_use'])->count();
+        $deliveriesCount = (clone $deliveryQuery)->count();
+        $dayStart = now('Asia/Manila')->startOfDay()->utc();
+        $dayEnd = $dayStart->copy()->addDay();
+        $completedToday = Order::where('delivered_by', $driverId)
+            ->where('status', 'delivered')
+            ->where('delivered_at', '>=', $dayStart)
+            ->where('delivered_at', '<', $dayEnd)
+            ->count();
+        $availableContainers = Container::where('status', 'available')->count();
 
-        return view('driver.index', compact('orders', 'containers'));
+        return view('driver.index', compact('orders', 'containers', 'deliveriesCount', 'completedToday', 'availableContainers', 'containersCount'));
     }
 
     public function scan(Request $request)

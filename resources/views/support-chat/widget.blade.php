@@ -30,7 +30,7 @@
   <section class="widget-chat" aria-label="Conversation with AquaTrack Support">
     <header class="widget-head">
       <span class="widget-head-icon"><i class="bi bi-chat-heart-fill" aria-hidden="true"></i></span>
-      <span class="widget-head-copy"><strong>AquaTrack Support</strong><small>We usually reply as soon as possible</small></span>
+      <span class="widget-head-copy"><strong>AquaTrack Support</strong><small>Owner/admin, managers, and support staff can reply here</small></span>
       <a class="ms-auto small" href="{{ route('support-chat.index', ['direct' => 1]) }}" target="_top">Choose contact</a>
     </header>
     <div class="widget-messages" id="widgetMessages" aria-live="polite" data-updates="{{ route('support-chat.updates') }}">

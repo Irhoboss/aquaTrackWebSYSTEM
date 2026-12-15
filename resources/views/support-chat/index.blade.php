@@ -1,6 +1,6 @@
 @extends('layouts.app')
 @section('title', $isCustomer && ($isDirectChat || $isDirectInbox) ? 'Contact the team' : ($isDirectChat || $isDirectInbox ? 'Team messages' : (($isCustomer || $isDriver) ? 'Contact support' : ($isAdmin ? 'Team messages' : 'Customer chat'))))
-@section('subtitle', $isCustomer && ($isDirectChat || $isDirectInbox) ? 'Message the owner, staff, or delivery rider' : ($isDirectChat || $isDirectInbox ? 'Direct messages with your team' : (($isCustomer || $isDriver) ? 'Message the AquaTrack team' : ($isAdmin ? 'Contact customers, staff, and drivers' : 'Reply to customer messages'))))
+@section('subtitle', $isCustomer && ($isDirectChat || $isDirectInbox) ? 'Message the owner, staff, or delivery rider' : ($isDirectChat || $isDirectInbox ? 'Direct messages with your team' : ($isSelfChat ? 'Your message goes to the station support team: owner/admin, managers, and support staff.' : (($isCustomer || $isDriver) ? 'Message the AquaTrack team' : ($isAdmin ? 'Contact customers, staff, and drivers' : 'Reply to customer messages')))))
 @section('content')
 @php
   $query = $isDirectChat ? ['dm' => 1, 'direct' => 1, 'contact' => $customer?->id] : ($isDirectInbox ? ['direct' => 1] : ($isSelfChat ? ($isCustomer || $isDriver ? [] : ['contact_support' => 1]) : [($isAdmin ? 'contact' : 'customer') => $customer?->id]));

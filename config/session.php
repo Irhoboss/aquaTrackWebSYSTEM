@@ -143,7 +143,17 @@ return [
     |
     */
 
-    'path' => env('SESSION_PATH', '/'),
+    'path' => (static function (): string {
+        $path = env('SESSION_PATH', '/');
+
+        // A process-level SESSION_PATH can override .env on Windows (for example,
+        // inheriting a Git installation directory). Cookie paths must be URL paths.
+        if (! is_string($path) || ! str_starts_with($path, '/') || preg_match('/[\x00-\x20;,\\\\]/', $path)) {
+            return '/';
+        }
+
+        return $path;
+    })(),
 
     /*
     |--------------------------------------------------------------------------

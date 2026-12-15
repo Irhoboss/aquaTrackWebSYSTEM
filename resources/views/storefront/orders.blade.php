@@ -2,7 +2,7 @@
 @section('title', 'My orders')
 @section('subtitle', 'Track orders you placed with the station')
 @section('content')
-<section class="at-card card-body-pad">
+<section class="at-card card-body-pad" data-live-refresh-url="{{ route('live.version', 'orders') }}">
   <form method="get" class="orders-filter mb-3" role="search">
     <div class="orders-search"><i class="bi bi-search" aria-hidden="true"></i><input class="form-control" type="search" name="q" value="{{ request('q') }}" placeholder="Search order number"></div>
     <select class="form-select" name="status" aria-label="Filter by status">

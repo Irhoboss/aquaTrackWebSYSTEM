@@ -2,8 +2,55 @@
 @section('title', 'Dashboard')
 @section('subtitle', 'Good day, '.explode(' ', auth()->user()->name)[0])
 @section('content')
-@php $can = $stats['can_monitor']; @endphp
+@php $can = $stats['can_monitor']; $isStaff = auth()->user()->role === 'staff'; @endphp
 
+@if($isStaff)
+<section class="staff-dashboard" aria-label="Staff dashboard">
+  <div class="staff-dashboard-welcome at-card">
+    <div class="staff-dashboard-welcome-copy">
+      <span class="staff-dashboard-eyebrow"><i class="bi bi-grid-1x2" aria-hidden="true"></i> STAFF WORKSPACE</span>
+      <h2>Station at a glance</h2>
+      <p>Keep orders, alerts, and container checks moving smoothly.</p>
+    </div>
+    <div class="staff-dashboard-today">
+      <div class="staff-dashboard-date"><span class="staff-dashboard-date-icon"><i class="bi bi-calendar3" aria-hidden="true"></i></span><span><small>Today</small><strong>{{ now()->timezone('Asia/Manila')->format('D, M j') }}</strong></span></div>
+      <span id="staffDashboardHealth" class="staff-dashboard-health {{ ($stats['active_alerts'] + $stats['needs_inspection'] + $stats['due_replacement']) > 0 ? 'needs-attention' : '' }}"><i id="staffDashboardHealthIcon" class="bi {{ ($stats['active_alerts'] + $stats['needs_inspection'] + $stats['due_replacement']) > 0 ? 'bi-exclamation-circle' : 'bi-check-circle' }}" aria-hidden="true"></i><span id="staffDashboardHealthText">{{ ($stats['active_alerts'] + $stats['needs_inspection'] + $stats['due_replacement']) > 0 ? 'Needs attention' : 'All clear' }}</span></span>
+    </div>
+  </div>
+
+  <div class="staff-dashboard-stats">
+    <article class="at-card staff-dashboard-stat"><span class="staff-dashboard-stat-icon"><i class="bi bi-bell" aria-hidden="true"></i></span><div><span>Active alerts</span><strong id="sAlerts">{{ $stats['active_alerts'] }}</strong><small id="staffAlertHint">{{ $stats['active_alerts'] ? 'Review alerts that need action' : 'No alerts need your attention' }}</small></div></article>
+    <article class="at-card staff-dashboard-stat"><span class="staff-dashboard-stat-icon"><i class="bi bi-clipboard2-check" aria-hidden="true"></i></span><div><span>Inspections due</span><strong id="sInsp">{{ $stats['needs_inspection'] }}</strong><small id="staffInspectionHint">{{ $stats['needs_inspection'] ? 'Containers are ready for checking' : 'No inspections are due' }}</small></div></article>
+    <article class="at-card staff-dashboard-stat"><span class="staff-dashboard-stat-icon"><i class="bi bi-arrow-repeat" aria-hidden="true"></i></span><div><span>Replacements due</span><strong id="sRepl">{{ $stats['due_replacement'] }}</strong><small id="staffReplacementHint">{{ $stats['due_replacement'] ? 'Review containers for replacement' : 'No replacements are due' }}</small></div></article>
+  </div>
+
+  <nav class="staff-dashboard-actions" aria-label="Quick actions">
+    <a class="at-card staff-dashboard-action" href="{{ route('operations.orders.index') }}"><span class="staff-dashboard-action-icon"><i class="bi bi-receipt" aria-hidden="true"></i></span><span class="staff-dashboard-action-copy"><strong>Review orders</strong><small>Confirm and prepare deliveries</small></span><i class="bi bi-arrow-up-right" aria-hidden="true"></i></a>
+    <a class="at-card staff-dashboard-action" href="{{ route('containers.index') }}"><span class="staff-dashboard-action-icon"><i class="bi bi-clipboard2-check" aria-hidden="true"></i></span><span class="staff-dashboard-action-copy"><strong>Inspect containers</strong><small>Check status and due dates</small></span><i class="bi bi-arrow-up-right" aria-hidden="true"></i></a>
+    <a class="at-card staff-dashboard-action" href="{{ route('alerts.index', ['status' => 'new']) }}"><span class="staff-dashboard-action-icon"><i class="bi bi-bell" aria-hidden="true"></i></span><span class="staff-dashboard-action-copy"><strong>View new alerts</strong><small>See issues that need attention</small></span><i class="bi bi-arrow-up-right" aria-hidden="true"></i></a>
+  </nav>
+
+  <div class="staff-dashboard-lists">
+    <section class="at-card staff-dashboard-list">
+      <div class="card-head"><h2>Recent alerts</h2><a class="small fw-bold" href="{{ route('alerts.index') }}">All alerts</a></div>
+      @forelse($alerts as $alert)
+        <div class="staff-dashboard-row"><span class="pill pill-{{ $alert->severity_class }}">{{ ucfirst($alert->severity) }}</span><div><strong>{{ $alert->title }}</strong><span>{{ $alert->description }}</span></div></div>
+      @empty
+        <div class="staff-dashboard-empty"><span><i class="bi bi-check2-circle" aria-hidden="true"></i></span><div><strong>All clear</strong><small>There are no active alerts right now.</small></div></div>
+      @endforelse
+    </section>
+
+    <section class="at-card staff-dashboard-list">
+      <div class="card-head"><h2>Upcoming inspections</h2><a class="small fw-bold" href="{{ route('containers.index') }}">All containers</a></div>
+      @forelse($inspections as $container)
+        <a class="staff-dashboard-row staff-dashboard-inspection" href="{{ route('containers.show', $container) }}"><span class="staff-dashboard-inspection-icon"><i class="bi bi-box-seam" aria-hidden="true"></i></span><div><strong>{{ $container->code }}</strong><span>{{ $container->type }}</span></div><time>@d($container->next_inspection_date)</time></a>
+      @empty
+        <div class="staff-dashboard-empty"><span><i class="bi bi-bucket" aria-hidden="true"></i></span><div><strong>No inspections due</strong><small>Container checks will appear here when scheduled.</small></div></div>
+      @endforelse
+    </section>
+  </div>
+</section>
+@else
 <div class="row g-3 mb-3" data-scroll-reveal>
   @if($can)
   <div class="col-lg-5">
@@ -46,8 +93,9 @@
 </div>
 
 <div class="row g-2 mb-3" data-scroll-reveal>
-  @can('inspections.record')<div class="col-6 col-md-6"><a class="at-qa" href="{{ route('containers.index') }}"><i class="bi bi-clipboard2-check"></i>Inspect container</a></div>@endcan
-  @can('alerts.view')<div class="col-6 col-md-6"><a class="at-qa" href="{{ route('alerts.index', ['status' => 'new']) }}"><i class="bi bi-bell"></i>View alerts</a></div>@endcan
+  @can('inspections.record')<div class="col-6 col-md-4"><a class="at-qa" href="{{ route('containers.index') }}"><i class="bi bi-clipboard2-check"></i>Inspect container</a></div>@endcan
+  @can('alerts.view')<div class="col-6 col-md-4"><a class="at-qa" href="{{ route('alerts.index', ['status' => 'new']) }}"><i class="bi bi-bell"></i>View alerts</a></div>@endcan
+  @can('orders.manage')<div class="col-6 col-md-4"><a class="at-qa" href="{{ route('operations.orders.index') }}"><i class="bi bi-receipt"></i>Review orders</a></div>@endcan
 </div>
 
 @if($can)
@@ -65,7 +113,7 @@
 </div>
 @endif
 
-@if(auth()->user()->can('orders.manage'))
+@if(auth()->user()->can('orders.manage') && !$isStaff)
 <div class="row g-3 mb-3" data-scroll-reveal>
   @can('orders.manage')
     <div class="col-12"><div class="at-card h-100 aq-tilt-card" data-tilt-card><div class="card-head"><h2>Orders by status</h2><a class="small fw-bold" href="{{ route('operations.orders.index') }}">Manage orders</a></div><div class="dashboard-chart-box"><canvas id="ordersMix"></canvas></div></div></div>
@@ -85,7 +133,7 @@
 </div>
 
 <div class="row g-3" data-scroll-reveal>
-  <div class="col-lg-6"><div class="at-card h-100"><div class="card-head"><h2>Upcoming container inspections</h2><a class="small fw-bold" href="{{ route('containers.index') }}">All</a></div>
+  <div class="col-lg-{{ $isStaff ? '12' : '6' }}"><div class="at-card h-100"><div class="card-head"><h2>Upcoming container inspections</h2><a class="small fw-bold" href="{{ route('containers.index') }}">All</a></div>
     @forelse($inspections as $c)
       <a href="{{ route('containers.show', $c) }}" class="d-flex justify-content-between align-items-center px-3 py-2 border-top text-decoration-none text-body" style="border-color:var(--at-line)!important">
         <div><div class="fw-bold">{{ $c->code }}</div><div class="small text-muted">{{ $c->type }}</div></div>
@@ -93,12 +141,13 @@
       </a>
     @empty @include('partials.empty', ['icon' => 'bi-bucket', 'title' => 'No scheduled inspections']) @endforelse
   </div></div>
-  <div class="col-lg-6"><div class="at-card h-100"><div class="card-head"><h2>Recent activity</h2>@can('audit.view')<a class="small fw-bold" href="{{ route('audit.index') }}">Audit log</a>@endcan</div>
+  @unless($isStaff)<div class="col-lg-6"><div class="at-card h-100"><div class="card-head"><h2>Recent activity</h2>@can('audit.view')<a class="small fw-bold" href="{{ route('audit.index') }}">Audit log</a>@endcan</div>
     @forelse($activity as $l)
       <div class="px-3 py-2 border-top" style="border-color:var(--at-line)!important"><div class="fw-bold small">{{ $l->action }} <span class="fw-normal text-muted">{{ $l->subject_label }}</span></div><div class="small text-muted">{{ $l->user?->name ?? 'System' }} · @dt($l->created_at)</div></div>
     @empty @include('partials.empty', ['icon' => 'bi-journal', 'title' => 'No activity yet']) @endforelse
-  </div></div>
+  </div></div>@endunless
 </div>
+@endif
 @endsection
 
 @push('scripts')
@@ -116,6 +165,18 @@
 
   function render(s) {
     ['active_alerts:sAlerts', 'needs_inspection:sInsp', 'due_replacement:sRepl'].forEach(p => { const [k, id] = p.split(':'); set(id, s[k]); });
+    const activeAlerts = Number(s.active_alerts || 0);
+    const inspectionsDue = Number(s.needs_inspection || 0);
+    const replacementsDue = Number(s.due_replacement || 0);
+    set('staffAlertHint', activeAlerts ? 'Review alerts that need action' : 'No alerts need your attention');
+    set('staffInspectionHint', inspectionsDue ? 'Containers are ready for checking' : 'No inspections are due');
+    set('staffReplacementHint', replacementsDue ? 'Review containers for replacement' : 'No replacements are due');
+    const needsAttention = activeAlerts + inspectionsDue + replacementsDue > 0;
+    set('staffDashboardHealthText', needsAttention ? 'Needs attention' : 'All clear');
+    const health = document.getElementById('staffDashboardHealth');
+    const healthIcon = document.getElementById('staffDashboardHealthIcon');
+    if (health) health.classList.toggle('needs-attention', needsAttention);
+    if (healthIcon) healthIcon.className = 'bi ' + (needsAttention ? 'bi-exclamation-circle' : 'bi-check-circle');
     if (ordersChart && s.order_mix) {
       ordersChart.data.labels = s.order_mix.labels;
       ordersChart.data.datasets[0].data = s.order_mix.values;
@@ -163,7 +224,7 @@
     }
   }
   render(stats);
-  AQ.poll('{{ route('dashboard.stats') }}', render, 15000);
+  AQ.poll('{{ route('dashboard.stats') }}', render, 5000);
 })();
 </script>
 @endpush

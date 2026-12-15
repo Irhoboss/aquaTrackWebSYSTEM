@@ -2,6 +2,7 @@
 @section('title', 'Containers')
 @section('subtitle', 'Inspection and replacement tracking')
 @section('content')
+<div data-live-refresh-url="{{ route('live.version', 'containers') }}">
 <div class="at-card card-body-pad mb-3">
   <form class="row g-2 align-items-end" method="get">
     <div class="col-12 col-md-3"><label class="form-label">Search</label><input name="q" value="{{ request('q') }}" class="form-control" placeholder="Code, type or notes"></div>
@@ -29,4 +30,5 @@
     <td class="text-end"><a class="btn-circle" href="{{ route('containers.show', $c) }}" aria-label="Open {{ $c->code }}"><i class="bi bi-arrow-right"></i></a></td></tr>
 @empty<tr><td colspan="8">@include('partials.empty', ['icon' => 'bi-bucket', 'title' => 'No containers found', 'text' => 'Register a container to start tracking inspections.'])</td></tr>@endforelse
 </tbody></table></div><div class="px-3 pt-3">{{ $containers->links() }}</div></div>
+</div>
 @endsection
