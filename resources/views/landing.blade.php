@@ -13,6 +13,7 @@
   <script nonce="{{ request()->attributes->get('csp_nonce') }}">(function(){try{var t=localStorage.getItem('aq-theme');if(!t)t=matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';document.documentElement.dataset.theme=t}catch(e){}})()</script>
 </head>
 <body class="landing-page">
+  <div class="landing-liquid-cursor" data-liquid-cursor aria-hidden="true"></div>
   <div class="landing-scroll-progress" data-scroll-progress aria-hidden="true"></div>
   @include('partials.page-transition')
   <header class="landing-nav-wrap">
@@ -26,6 +27,7 @@
         <a class="btn btn-soft landing-login" href="{{ route('login') }}"><i class="bi bi-person-circle"></i><span>Sign in</span></a>
         <a class="btn btn-primary" href="{{ \App\Support\Setting::get('registration_enabled') ? route('register') : route('login') }}"><span>{{ \App\Support\Setting::get('registration_enabled') ? 'Create account' : 'Get started' }}</span><i class="bi bi-arrow-up-right"></i></a>
       </div>
+      <button class="btn btn-soft theme-toggle landing-theme-toggle" type="button" data-theme-toggle aria-label="Switch to dark mode" aria-pressed="false" title="Switch color theme"><i class="bi bi-moon-stars-fill" aria-hidden="true"></i><span class="landing-theme-text">Dark mode</span><span class="landing-theme-switch" aria-hidden="true"><span></span></span></button>
       <button class="btn btn-soft landing-menu-toggle" type="button" aria-label="Open navigation" aria-expanded="false" data-landing-menu-toggle><i class="bi bi-list"></i></button>
     </nav>
     <div class="landing-mobile-links" data-landing-menu>
@@ -39,7 +41,7 @@
       <div class="landing-hero-inner">
         <div class="landing-hero-copy">
           <span class="landing-eyebrow"><i class="bi bi-stars"></i> WATER REFILL SERVICE</span>
-          <h1>Good water.<br><span>Clear peace of mind.</span></h1>
+          <h1 data-particle-headline>Good water.<br><span>Clear peace of mind.</span><canvas class="landing-headline-particles" data-headline-particles aria-hidden="true"></canvas></h1>
           <p>Order from your local station and follow delivery updates. AquaTrack also displays station monitoring readings; readings are not a certification of water safety.</p>
           <div class="landing-hero-actions">
             <a class="btn btn-primary btn-lg" href="{{ \App\Support\Setting::get('registration_enabled') ? route('register') : route('login') }}">Explore AquaTrack <i class="bi bi-arrow-right ms-1"></i></a>
@@ -68,6 +70,25 @@
         <article class="landing-step landing-glass aq-tilt-card" data-tilt-card><span class="landing-step-number">02</span><i class="bi bi-basket2"></i><h3>Choose a refill</h3><p>Browse products that are currently listed by your local station.</p></article>
         <article class="landing-step landing-glass aq-tilt-card" data-tilt-card><span class="landing-step-number">03</span><i class="bi bi-truck"></i><h3>Follow your order</h3><p>Check your order status and contact the team if you need help.</p></article>
       </div>
+    </section>
+
+    <section class="landing-order-status landing-section" id="order-status" aria-labelledby="landing-order-status-title">
+      <div class="landing-order-status-heading">
+        <div><span class="landing-eyebrow"><i class="bi bi-signpost-2"></i> EVERY UPDATE, IN ONE PLACE</span><h2 id="landing-order-status-title">Know where your refill is.</h2><p>Sign in, open <strong>My orders</strong>, then choose <strong>Details</strong> to see the latest status and delivery progress.</p></div>
+        <a class="btn btn-primary" href="{{ route('login') }}">Check my orders <i class="bi bi-arrow-up-right"></i></a>
+      </div>
+      <div class="landing-status-track landing-glass" aria-label="Order status stages, from order received to delivered">
+        <span class="landing-status-bubble bubble-one" aria-hidden="true"></span><span class="landing-status-bubble bubble-two" aria-hidden="true"></span><span class="landing-status-bubble bubble-three" aria-hidden="true"></span>
+        <div class="landing-status-track-line" aria-hidden="true"><span></span></div>
+        <ol class="landing-status-stages" role="group" aria-label="Preview order status stages">
+          <li class="is-first is-active" data-order-stage data-progress="0"><button class="landing-status-stage-button" type="button" aria-pressed="true"><span class="landing-status-node"><i class="bi bi-receipt"></i></span><span class="landing-status-caption">STAGE 1</span><strong>Order received</strong><small>Your order is in.</small></button></li>
+          <li data-order-stage data-progress="25"><button class="landing-status-stage-button" type="button" aria-pressed="false"><span class="landing-status-node"><i class="bi bi-gear-fill"></i></span><span class="landing-status-caption">STAGE 2</span><strong>Processing</strong><small>The station is preparing it.</small></button></li>
+          <li data-order-stage data-progress="50"><button class="landing-status-stage-button" type="button" aria-pressed="false"><span class="landing-status-node"><i class="bi bi-droplet-fill"></i></span><span class="landing-status-caption">STAGE 3</span><strong>Refilling</strong><small>Your water is being prepared.</small></button></li>
+          <li data-order-stage data-progress="75"><button class="landing-status-stage-button" type="button" aria-pressed="false"><span class="landing-status-node"><i class="bi bi-truck"></i></span><span class="landing-status-caption">STAGE 4</span><strong>On the way</strong><small>Your rider is delivering it.</small></button></li>
+          <li class="is-last" data-order-stage data-progress="100"><button class="landing-status-stage-button" type="button" aria-pressed="false"><span class="landing-status-node"><i class="bi bi-check-lg"></i></span><span class="landing-status-caption">COMPLETE</span><strong>Delivered</strong><small>Your refill has arrived.</small></button></li>
+        </ol>
+      </div>
+      <p class="landing-status-footnote" data-status-hint aria-live="polite"><i class="bi bi-hand-index-thumb" aria-hidden="true"></i> Select a stage to preview the journey. Your live status is under My orders → Details.</p>
     </section>
 
     <section class="landing-monitor landing-section" id="water-quality">
@@ -201,6 +222,112 @@
     window.addEventListener('scroll', updateScrollProgress, { passive: true });
     window.addEventListener('resize', updateScrollProgress, { passive: true });
     updateScrollProgress();
+
+    const liquidCursor = document.querySelector('[data-liquid-cursor]');
+    if (liquidCursor && matchMedia('(pointer:fine)').matches && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      document.body.classList.add('has-liquid-cursor');
+      let cursorFrame = 0;
+      window.addEventListener('pointermove', event => {
+        if (cursorFrame) return;
+        cursorFrame = requestAnimationFrame(() => {
+          liquidCursor.style.setProperty('--cursor-x', `${event.clientX}px`);
+          liquidCursor.style.setProperty('--cursor-y', `${event.clientY}px`);
+          liquidCursor.classList.add('is-visible');
+          cursorFrame = 0;
+        });
+      }, { passive: true });
+      document.addEventListener('pointerover', event => liquidCursor.classList.toggle('is-pressed', !!event.target.closest('a, button, [role="button"]')));
+      document.addEventListener('pointerout', event => { if (event.target.closest('a, button, [role="button"]')) liquidCursor.classList.remove('is-pressed'); });
+      document.addEventListener('pointerleave', () => liquidCursor.classList.remove('is-visible'));
+    }
+
+    const particleCanvas = document.querySelector('[data-headline-particles]');
+    const particleHeadline = particleCanvas?.closest('[data-particle-headline]');
+    if (particleCanvas && particleHeadline && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      const context = particleCanvas.getContext('2d');
+      let particles = [];
+      let particleFrame = 0;
+      let particleWidth = 0;
+      let particleHeight = 0;
+      const resizeParticles = () => {
+        const bounds = particleHeadline.getBoundingClientRect();
+        const ratio = Math.min(window.devicePixelRatio || 1, 2);
+        particleWidth = bounds.width; particleHeight = bounds.height;
+        particleCanvas.width = particleWidth * ratio; particleCanvas.height = particleHeight * ratio;
+        particleCanvas.style.width = `${particleWidth}px`; particleCanvas.style.height = `${particleHeight}px`;
+        context.setTransform(ratio, 0, 0, ratio, 0, 0);
+        particles = Array.from({ length: Math.min(42, Math.floor(particleWidth / 14)) }, () => ({ x: Math.random() * particleWidth, y: Math.random() * particleHeight, radius: .7 + Math.random() * 1.8, speed: .12 + Math.random() * .32, alpha: .18 + Math.random() * .38 }));
+      };
+      const drawParticles = () => {
+        context.clearRect(0, 0, particleWidth, particleHeight);
+        particles.forEach(particle => {
+          particle.y -= particle.speed;
+          if (particle.y < -3) { particle.y = particleHeight + 3; particle.x = Math.random() * particleWidth; }
+          context.beginPath(); context.arc(particle.x, particle.y, particle.radius, 0, Math.PI * 2);
+          context.fillStyle = `rgba(40, 174, 169, ${particle.alpha})`; context.fill();
+        });
+        particleFrame = requestAnimationFrame(drawParticles);
+      };
+      resizeParticles(); drawParticles();
+      window.addEventListener('resize', () => { cancelAnimationFrame(particleFrame); resizeParticles(); drawParticles(); }, { passive: true });
+    }
+
+    if (matchMedia('(pointer:fine)').matches && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      document.querySelectorAll('.landing-page [data-tilt-card]').forEach(card => {
+        card.addEventListener('pointermove', event => {
+          const bounds = card.getBoundingClientRect();
+          card.style.setProperty('--card-glow-x', `${event.clientX - bounds.left}px`);
+          card.style.setProperty('--card-glow-y', `${event.clientY - bounds.top}px`);
+          card.classList.add('has-cursor-glow');
+        }, { passive: true });
+        card.addEventListener('pointerleave', () => card.classList.remove('has-cursor-glow'));
+      });
+    }
+
+    const statusTrack = document.querySelector('.landing-status-track');
+    const statusStages = [...document.querySelectorAll('[data-order-stage]')];
+    const statusHint = document.querySelector('[data-status-hint]');
+    if (statusTrack && statusStages.length) {
+      let selectedStage = 0;
+      const previewStage = index => {
+        const stage = statusStages[index];
+        if (!stage) return;
+        statusTrack.style.setProperty('--status-fill', `${Number(stage.dataset.progress) / 100}`);
+        statusStages.forEach((item, itemIndex) => item.classList.toggle('is-active', itemIndex === index));
+        const title = stage.querySelector('strong')?.textContent?.trim();
+        const description = stage.querySelector('small')?.textContent?.trim();
+        if (statusHint && title && description) statusHint.innerHTML = `<i class="bi bi-hand-index-thumb" aria-hidden="true"></i> Previewing <strong>${title}</strong> — ${description} Your live status is under My orders → Details.`;
+      };
+      statusTrack.style.setProperty('--status-fill', '0');
+      statusStages.forEach((stage, index) => {
+        const button = stage.querySelector('button');
+        button?.addEventListener('pointerenter', () => previewStage(index));
+        button?.addEventListener('focus', () => previewStage(index));
+        button?.addEventListener('click', () => {
+          selectedStage = index;
+          statusStages.forEach((item, itemIndex) => item.querySelector('button')?.setAttribute('aria-pressed', String(itemIndex === selectedStage)));
+          previewStage(index);
+        });
+      });
+      statusTrack.addEventListener('pointerleave', () => previewStage(selectedStage));
+      statusTrack.addEventListener('focusout', event => {
+        if (!statusTrack.contains(event.relatedTarget)) previewStage(selectedStage);
+      });
+    }
+
+    if (matchMedia('(pointer:fine)').matches && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      document.querySelectorAll('.landing-page .btn-primary').forEach(button => {
+        button.addEventListener('pointermove', event => {
+          const bounds = button.getBoundingClientRect();
+          button.style.setProperty('--magnetic-x', `${(event.clientX - bounds.left - bounds.width / 2) * .1}px`);
+          button.style.setProperty('--magnetic-y', `${(event.clientY - bounds.top - bounds.height / 2) * .14}px`);
+        }, { passive: true });
+        button.addEventListener('pointerleave', () => {
+          button.style.removeProperty('--magnetic-x');
+          button.style.removeProperty('--magnetic-y');
+        });
+      });
+    }
 
     document.querySelector('[data-landing-menu-toggle]')?.addEventListener('click', function () {
       const menu = document.querySelector('[data-landing-menu]');
