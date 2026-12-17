@@ -302,7 +302,7 @@ class CoreOperationsTest extends TestCase
 
         $this->get(route('reports.index', ['type' => 'ph_summary', 'from' => $date, 'to' => $date, 'fragment' => 1]))
             ->assertOk()
-            ->assertHeader('Cache-Control', 'no-store, private')
+            ->assertHeader('Cache-Control', 'must-revalidate, no-cache, no-store, private')
             ->assertSee('reportChart0', false)
             ->assertSee('In-range vs out-of-range readings');
     }
@@ -414,7 +414,7 @@ class CoreOperationsTest extends TestCase
         Reading::insert($reports);
         $this->actingAs($this->makeUser('admin'));
         $response = $this->getJson('/monitoring/live?range=1h')->assertOk()
-            ->assertHeader('Cache-Control', 'no-store, private')
+            ->assertHeader('Cache-Control', 'must-revalidate, no-cache, no-store, private')
             ->assertJsonPath('stats.count', 605)
             ->assertJsonPath('latest.measured_at', $base->copy()->addSeconds(1208)->toIso8601String())
             ->assertJsonPath('latest.voltage', 3704);

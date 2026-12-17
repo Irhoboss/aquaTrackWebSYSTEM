@@ -1,24 +1,17 @@
-# AquaTrack — IoT pH Monitoring and Inventory Management (Laravel)
+# AquaTrack — IoT pH Monitoring and Water Refill Operations
 
-For Philzen Water Refilling Station. This package is an **overlay**: it contains every application file (migrations, models, controllers, services, routes, Blade views, CSS/JS, seeders, ESP32 firmware, docs) and is copied on top of a fresh Laravel project.
-
-> Not yet run against a live Laravel install by the author of this package (no PHP in the build environment). Follow the steps below; if `php artisan` reports an error, send me the message and I will fix the file.
+For Philzen Water Refilling Station. This repository contains the Laravel application, database migrations, ESP32 firmware, and supporting documentation. It targets Laravel 12.
 
 ## 1. Requirements
-XAMPP (PHP 8.2+, MySQL/MariaDB, phpMyAdmin), Composer, VS Code, an ESP32 + PH-4502C + pH probe + buffer solutions (pH 4.01 / 6.86).
+PHP 8.2+, Composer, Node.js/npm, MySQL or MariaDB (XAMPP is suitable for local development), and optionally an ESP32 + PH-4502C + pH probe + buffer solutions (pH 4.01 / 6.86).
 
 ## 2. Install
 ```bash
-# 1) create a fresh Laravel project (Laravel 11 or 12)
-composer create-project laravel/laravel aquatrack
-cd aquatrack
+# 1) install dependencies and create a local environment file
+composer install
+Copy-Item .env.example .env   # PowerShell; use `cp .env.example .env` in Bash
 
-# 2) copy this overlay on top of it (answer "yes" to overwrite).
-#    It replaces: bootstrap/app.php, routes/*.php, app/Models/User.php,
-#    app/Providers/AppServiceProvider.php, database/seeders/DatabaseSeeder.php,
-#    and the default users migration (0001_01_01_000000_create_users_table.php).
-
-# 3) create the database in phpMyAdmin:  aquatrack  (utf8mb4_unicode_ci), then edit .env:
+# 2) create the database in phpMyAdmin: aquatrack (utf8mb4_unicode_ci), then edit .env:
 #    DB_CONNECTION=mysql
 #    DB_HOST=127.0.0.1
 #    DB_PORT=3306
@@ -27,22 +20,24 @@ cd aquatrack
 #    DB_PASSWORD=
 #    APP_TIMEZONE stays UTC (storage). Display time is Asia/Manila: APP_DISPLAY_TZ=Asia/Manila
 #    MAIL_MAILER=log        (development verification codes appear in storage/logs/laravel.log)
-#    GOOGLE_CLIENT_ID=      (optional; configure Google OAuth to enable Google sign-in)
-#    GOOGLE_CLIENT_SECRET=
+#    GOOGLE_CLIENT_ID=      (optional; configure a Google OAuth Web application client)
+#    GOOGLE_CLIENT_SECRET=  (private; never commit it)
 #    GOOGLE_REDIRECT_URI="${APP_URL}/auth/google/callback"
 #    AQUATRACK_ADMIN_PASSWORD=admin123        (optional: choose a different initial password)
 
 php artisan key:generate
 php artisan migrate --seed
 php artisan storage:link
+npm ci
+npm run build
 php artisan serve --host=0.0.0.0        # LAN access so the ESP32 can reach it
-php artisan schedule:work               # second terminal: offline-sensor / stock / inspection alert checks
+php artisan schedule:work               # second terminal: offline-sensor / inspection alert checks
 ```
 When upgrading an older install, the sensor migration keeps the original readings table as `readings_legacy_archive` and copies its records into the current schema.
 `migrate --seed` creates the owner account and prints the **ESP32 device token once** — copy it.
-Delete Laravel's sample tests in `tests/` (they do not know about the login redirect).
+The inventory retirement migration renames old inventory tables with an `_archive` suffix so their data is retained and can be restored by rolling back the migration. Back up the database before upgrading.
 
-Email verification codes expire after 10 minutes and are rate-limited. Configure a real SMTP/mail provider before using registration and password recovery outside development. For Google sign-in, create a Google OAuth web client and add the exact callback generated from `APP_URL` (for XAMPP at `http://localhost/aquatrack/public`, this is `http://localhost/aquatrack/public/auth/google/callback`) as an authorized redirect URI; use the client ID and secret from that same client in `.env` (never commit them). Google sign-in is for existing active AquaTrack accounts with a matching verified email; new accounts still use email OTP and admin approval.
+Email verification codes expire after 10 minutes and are rate-limited. Configure a real SMTP/mail provider before using registration and password recovery outside development. For Google sign-in, create a Google OAuth **Web application** client. Add the exact callback formed from `APP_URL` plus `/auth/google/callback` to its authorized redirect URIs, then use that same client's ID and secret in `.env`. For the default local URL this is `http://127.0.0.1:8000/auth/google/callback`; the production callback must use the deployed HTTPS domain. Never commit the client secret. Google sign-in is for existing active AquaTrack accounts with a matching verified email; new accounts still use email OTP and admin approval.
 
 Optional demo data (sample users, items, containers, 24 h of readings): `php artisan db:seed --class=DemoSeeder`.
 
