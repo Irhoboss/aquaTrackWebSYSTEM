@@ -11,7 +11,7 @@ class DatabaseSeeder extends Seeder
 {
     public function run(): void
     {
-        // 1) Initial administrator for local setup. Change this password after deployment.
+        // Gumagawa ng unang admin para sa local setup; palitan ang password bago i-deploy.
         $password = env('AQUATRACK_ADMIN_PASSWORD', 'admin123');
         User::firstOrCreate(['username' => 'admin'], [
             'name' => 'Philzen Owner',
@@ -22,7 +22,7 @@ class DatabaseSeeder extends Seeder
             'password' => $password,
         ]);
 
-        // 2) Restricted station staff and delivery driver accounts.
+        // Mga local staff at driver account na may limitadong access.
         User::firstOrCreate(['username' => 'staff'], [
             'name' => 'AquaTrack Staff',
             'email' => 'staff@aquatrack.test',
@@ -40,7 +40,7 @@ class DatabaseSeeder extends Seeder
             'password' => env('AQUATRACK_DRIVER_PASSWORD', 'Driver!2026'),
         ]);
 
-        // 4) Initial storefront catalog.
+        // Paunang products na lalabas sa customer storefront.
         foreach ([
             [
                 'name' => 'Purified Water Refill (5 Gallons)',
@@ -67,7 +67,7 @@ class DatabaseSeeder extends Seeder
             Product::firstOrCreate(['name' => $product['name']], $product + ['is_active' => true]);
         }
 
-        // 5) First ESP32 device (token is shown ONCE here; you can regenerate it in Settings > Devices)
+        // Unang ESP32 device; isang beses lang ipapakita ang token, pero puwedeng gumawa ulit sa Settings > Devices.
         if (!Device::where('device_id', 'AQUATRACK-ESP32-001')->exists()) {
             $device = Device::create(['device_id' => 'AQUATRACK-ESP32-001', 'name' => 'Main Station Sensor', 'location' => 'Refilling station']);
             $token = $device->issueToken();

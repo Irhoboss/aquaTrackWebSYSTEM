@@ -26,6 +26,7 @@ class LiveRefreshController extends Controller
     public function version(Request $request, string $section): JsonResponse
     {
         $user = $request->user();
+        // Nagbibigay lang ng update marker para sa page na puwedeng makita ng role na ito.
         abort_unless(match ($section) {
             'orders' => $user->can('orders.manage') || $user->can('driver.access') || $user->can('shop.view'),
             'alerts' => $user->can('alerts.view'),
@@ -46,6 +47,7 @@ class LiveRefreshController extends Controller
 
     private function ordersFor($user)
     {
+        // Sarili lang nilang orders ang nakikita ng driver at customer; full list naman sa may manage access.
         $query = Order::query();
         if ($user->can('orders.manage')) return $query;
         if ($user->can('driver.access')) return $query->where('assigned_driver_id', $user->id);

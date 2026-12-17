@@ -32,9 +32,8 @@ Route::get('/contact', fn () => redirect()->to(route('home').'#contact'))->name(
 Route::get('/live/version', [LiveRefreshController::class, 'systemVersion'])->name('system.live.version');
 
 Route::get('/', function () {
-    // Keep signed-in users inside their role workspace when browser history
-    // returns to the public home page. They can reach the landing page after
-    // signing out through the normal POST /logout flow.
+    // Kapag naka-sign in, ibalik sila sa workspace ng role nila kahit bumalik sa home gamit ang browser history.
+    // Sa landing page lang makakarating pagkatapos mag-logout gamit ang POST /logout.
     if ($user = request()->user()) {
         $destination = match ($user->role) {
             'customer' => 'store.index',
@@ -72,6 +71,7 @@ Route::get('/', function () {
 })->name('home');
 
 Route::middleware('guest')->group(function () {
+    // Para sa guest lang ang login at registration; naka-sign in na? Sa workspace na dapat dumiretso.
     Route::get('/login', [AuthController::class, 'showLogin'])->name('login');
     Route::post('/login', [AuthController::class, 'login'])->name('login.attempt');
     Route::get('/auth/google/redirect', [AuthController::class, 'redirectToGoogle'])->name('google.redirect');
@@ -88,6 +88,7 @@ Route::middleware('guest')->group(function () {
 });
 
 Route::middleware(['auth', 'active'])->group(function () {
+    // Kailangan naka-sign in at active ang account; chine-check pa rin bawat route ayon sa role.
     Route::get('/live/{section}/version', [LiveRefreshController::class, 'version'])
         ->whereIn('section', ['orders', 'alerts', 'containers'])
         ->name('live.version');
@@ -123,7 +124,7 @@ Route::middleware(['auth', 'active'])->group(function () {
     });
     Route::middleware('can:orders.assign_driver')->patch('/orders/manage/{order}/rider', [OrderManagementController::class, 'assignRider'])->name('operations.orders.rider');
 
-    // Profile (everyone)
+    // Profile routes na available sa lahat ng naka-sign in.
     Route::get('/profile', [ProfileController::class, 'show'])->name('profile.show');
     Route::put('/profile', [ProfileController::class, 'update'])->name('profile.update');
     Route::put('/profile/duty', [ProfileController::class, 'updateDuty'])->name('profile.duty.update');
@@ -136,19 +137,19 @@ Route::middleware(['auth', 'active'])->group(function () {
         ->middleware('throttle:account-deletion')
         ->name('profile.account.destroy');
 
-    // Notifications
+    // Pagtingin at pag-update ng notifications ng kasalukuyang user.
     Route::get('/notifications', [NotificationController::class, 'index'])->name('notifications.index');
     Route::post('/notifications/read-all', [NotificationController::class, 'readAll'])->name('notifications.readall');
     Route::get('/notifications/summary', [NotificationController::class, 'summary'])->name('notifications.summary');
     Route::post('/notifications/{notification}/read', [NotificationController::class, 'read'])->name('notifications.read');
 
-    // Dashboard
+    // Dashboard access para sa admin, owner, manager, at staff.
     Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
     Route::get('/dashboard/stats', [DashboardController::class, 'stats'])
         ->middleware('can:dashboard.view')
         ->name('dashboard.stats');
 
-    // pH monitoring
+    // Live readings at history ng pH sensor.
     Route::middleware('can:monitoring.view')->group(function () {
         Route::get('/monitoring', [MonitoringController::class, 'index'])->name('monitoring.index');
         Route::get('/monitoring/live', [MonitoringController::class, 'live'])->name('monitoring.live');
@@ -158,14 +159,14 @@ Route::middleware(['auth', 'active'])->group(function () {
         Route::get('/readings/{reading}', [MonitoringController::class, 'show'])->name('readings.show');
     });
 
-    // Alerts
+    // Pagtingin at pag-handle ng alerts ayon sa role permissions.
     Route::middleware('can:alerts.view')->get('/alerts', [AlertController::class, 'index'])->name('alerts.index');
     Route::middleware('can:alerts.manage')->group(function () {
         Route::post('/alerts/{alert}/acknowledge', [AlertController::class, 'acknowledge'])->name('alerts.acknowledge');
         Route::post('/alerts/{alert}/resolve', [AlertController::class, 'resolve'])->name('alerts.resolve');
     });
 
-    // Containers
+    // Container records, inspections, at replacement tracking.
     Route::middleware('can:containers.view')->group(function () {
         Route::get('/containers', [ContainerController::class, 'index'])->name('containers.index');
         Route::get('/containers-export', [ContainerController::class, 'export'])->name('containers.export');
@@ -180,7 +181,7 @@ Route::middleware(['auth', 'active'])->group(function () {
     Route::middleware('can:containers.view')->get('/containers/{container}', [ContainerController::class, 'show'])->name('containers.show');
     Route::middleware('can:inspections.record')->post('/containers/{container}/inspections', [ContainerController::class, 'inspect'])->name('containers.inspect');
 
-    // Reports & audit
+    // Reports at audit trail ng mga system action.
     Route::middleware('can:reports.view')->get('/reports', [ReportController::class, 'index'])->name('reports.index');
     Route::middleware('can:attendance.view')->group(function () {
         Route::get('/attendance', [AttendanceController::class, 'index'])->name('attendance.index');
@@ -189,7 +190,7 @@ Route::middleware(['auth', 'active'])->group(function () {
     });
     Route::middleware('can:audit.view')->get('/audit', [AuditController::class, 'index'])->name('audit.index');
 
-    // Owner only
+    // Mga setting at user/device management na para lang sa admin o owner.
     Route::middleware('can:users.manage')->group(function () {
         Route::get('/users', [UserController::class, 'index'])->name('users.index');
         Route::get('/users/create', [UserController::class, 'create'])->name('users.create');

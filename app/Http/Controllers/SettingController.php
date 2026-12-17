@@ -9,6 +9,7 @@ use App\Support\Setting;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
 
+// Nagbabasa at nagsa-save ng station settings, pati ESP32 device credentials.
 class SettingController extends Controller
 {
     public function index()
@@ -74,7 +75,7 @@ class SettingController extends Controller
 
     public function regenerate(Device $device)
     {
-        $token = $device->issueToken(); // old token stops working immediately
+        $token = $device->issueToken(); // Hindi na magagamit agad ang dating token pagkatapos nito.
         Audit::log('device.token_regenerated', $device);
         return back()->with('success', 'New token issued. The old token no longer works.')->with('new_token', ['device' => $device->device_id, 'token' => $token]);
     }

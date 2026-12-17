@@ -7,7 +7,7 @@ use Illuminate\Support\Facades\Schema;
 return new class extends Migration
 {
     /**
-     * Run the migrations.
+     * Gumawa ng tables para sa queued jobs, job batches, at failed jobs.
      */
     public function up(): void
     {
@@ -46,7 +46,7 @@ return new class extends Migration
     }
 
     /**
-     * Reverse the migrations.
+     * Alisin ang queue tables kapag ni-rollback ang migration.
      */
     public function down(): void
     {

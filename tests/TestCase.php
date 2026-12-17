@@ -10,7 +10,7 @@ abstract class TestCase extends BaseTestCase
     {
         $app = parent::createApplication();
 
-        // Fail before RefreshDatabase runs any migrations against a real database.
+        // Ihinto agad kung totoong database ang naka-configure bago patakbuhin ng RefreshDatabase ang migrations.
         if (! $app->environment('testing')
             || $app['config']->get('database.default') !== 'sqlite'
             || $app['config']->get('database.connections.sqlite.database') !== ':memory:'

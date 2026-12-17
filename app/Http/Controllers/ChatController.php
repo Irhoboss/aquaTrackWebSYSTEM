@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Message;
 use Illuminate\Http\Request;
 
+// Staff/admin station chat operations at pagkuha ng mga bagong messages.
 class ChatController extends Controller
 {
     public function index()

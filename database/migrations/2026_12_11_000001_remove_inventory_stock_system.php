@@ -8,8 +8,7 @@ return new class extends Migration
 {
     public function up(): void
     {
-        // Keep legacy data available for rollback or later audit instead of
-        // permanently dropping the removed inventory module's tables.
+        // I-archive muna ang lumang inventory tables para puwedeng i-rollback o balikan sa audit.
         foreach (['stock_movements', 'inventory_transactions', 'inventory_items', 'inventory_categories'] as $table) {
             if (! Schema::hasTable($table)) {
                 continue;
@@ -26,8 +25,7 @@ return new class extends Migration
 
     public function down(): void
     {
-        // Restore parent tables before child tables so legacy foreign keys
-        // can resolve their original targets during rollback.
+        // Ibalik muna ang parent tables bago ang child tables para tama pa rin ang foreign keys.
         foreach (['inventory_categories', 'inventory_items', 'inventory_transactions', 'stock_movements'] as $table) {
             $archive = $table.'_archive';
             if (! Schema::hasTable($archive)) {

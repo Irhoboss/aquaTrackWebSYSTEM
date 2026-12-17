@@ -6,6 +6,7 @@ use App\Models\Device;
 use Closure;
 use Illuminate\Http\Request;
 
+// Sinusuri ang bearer token ng ESP32 bago payagang tumawag sa device API.
 class AuthenticateDevice
 {
     public function handle(Request $request, Closure $next)

@@ -1,11 +1,11 @@
 <?php
 
 return [
-    // Timestamps are STORED in UTC (config/app.php timezone = UTC) and DISPLAYED in this timezone.
+    // Naka-UTC ang timestamps sa database; dito kukunin ang timezone na ipapakita sa screens.
     'display_tz' => env('APP_DISPLAY_TZ', 'Asia/Manila'),
 
-    // Default values; the owner can change them in Settings (stored in system_settings).
-    // NOTE: the pH range is a configurable starting point, NOT an official drinking-water standard.
+    // Default settings lang ito; puwedeng palitan ng owner sa Settings at mase-save sa system_settings.
+    // Panimulang pH range lang ito ng app, hindi opisyal na drinking-water standard.
     'defaults' => [
         'station_name'               => 'Philzen Water Refilling Station',
         'station_address'            => '',
@@ -30,7 +30,7 @@ return [
         'notify_container_alerts'    => 1,
     ],
 
-    // Which roles receive which alert types.
+    // Dito tinutukoy kung aling roles ang padadalhan ng bawat uri ng alert.
     'alert_roles' => [
         'ph_low'             => ['admin', 'owner', 'manager'],
         'ph_high'            => ['admin', 'owner', 'manager'],

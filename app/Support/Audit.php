@@ -23,7 +23,7 @@ class Audit
                 'ip' => request()->ip(),
             ]);
         } catch (\Throwable $e) {
-            report($e); // auditing must never break the user's action
+            report($e); // I-log ang audit error, pero huwag harangin ang action ng user.
         }
     }
 }

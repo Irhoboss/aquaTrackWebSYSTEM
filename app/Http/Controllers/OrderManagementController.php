@@ -12,6 +12,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 
+// Pang-admin at staff na pagtingin ng orders, pag-assign ng driver, at pag-update ng status.
 class OrderManagementController extends Controller
 {
     public function index(Request $request)

@@ -11,6 +11,7 @@ use App\Models\User;
 use App\Support\Fmt;
 use App\Support\Setting;
 
+// Kinukuwenta ang cards at summary numbers na kailangan ng dashboard.
 class DashboardService
 {
     public static function readingRow(Reading $r): array

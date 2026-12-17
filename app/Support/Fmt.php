@@ -8,13 +8,13 @@ class Fmt
 {
     public static function tz(): string { return config('aquatrack.display_tz', 'Asia/Manila'); }
 
-    /** Date-time stored in UTC -> Philippine local display. */
+    /** Kinoconvert ang naka-UTC na oras para ipakita sa Philippine local time. */
     public static function dt($value, string $format = 'M d, Y h:i A'): string
     {
         return $value ? Carbon::parse($value)->timezone(self::tz())->format($format) : '—';
     }
 
-    /** Date-only columns (no timezone conversion). */
+    /** Format lang ng date column; walang timezone conversion dahil date lang ito. */
     public static function d($value, string $format = 'M d, Y'): string
     {
         return $value ? Carbon::parse($value)->format($format) : '—';
@@ -30,7 +30,7 @@ class Fmt
         return rtrim(rtrim(number_format((float) $value, 2, '.', ','), '0'), '.') ?: '0';
     }
 
-    /** "2026-10-23" typed in local time -> start of that day in UTC. */
+    /** Ginagawang UTC ang simula ng piniling araw sa Philippine time. */
     public static function dayStart(?string $date): ?Carbon
     {
         return $date ? Carbon::parse($date, self::tz())->startOfDay()->utc() : null;
@@ -38,6 +38,7 @@ class Fmt
 
     public static function dayEnd(?string $date): ?Carbon
     {
+        // Sakop ng UTC range ang buong araw ayon sa oras sa Pilipinas.
         return $date ? Carbon::parse($date, self::tz())->endOfDay()->utc() : null;
     }
 }

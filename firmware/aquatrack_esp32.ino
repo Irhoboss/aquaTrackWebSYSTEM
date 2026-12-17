@@ -1,18 +1,18 @@
 /*
- * AquaTrack ESP32 firmware  -  PH-4502C pH module -> Laravel API (HTTP POST)
+ * Firmware ng AquaTrack ESP32: kumukuha ng reading sa PH-4502C at ipinapadala sa Laravel API.
  *
- * Board : ESP32 DevKit (ESP32-WROOM-32), Arduino core for ESP32 2.x / 3.x
- * Sensor: PH-4502C module + BNC pH probe, analog pin "Po"
+ * Board: ESP32 DevKit (ESP32-WROOM-32), Arduino core 2.x o 3.x
+ * Sensor: PH-4502C module at BNC pH probe, analog output na "Po"
  *
- * !!! WIRING / VOLTAGE (read docs/HARDWARE.md before powering) !!!
- *  - The PH-4502C is powered from 5 V and its Po output can swing up to ~5 V.
- *  - The ESP32 ADC is NOT 5 V tolerant (3.3 V max, linear only up to ~3.1 V with 11 dB attenuation).
- *  - Put a voltage divider between Po and the ADC pin:  Po --[R1 10k]--+--[R2 15k]-- GND,  ADC pin at the "+" node.
- *    Ratio = R2/(R1+R2) = 0.6  ->  5.0 V becomes 3.0 V.  Add a 100 nF capacitor from the ADC pin to GND.
- *  - ESP32 GND, module GND and probe ground must be common.
- *  - Use an ADC1 pin (GPIO32-39). ADC2 cannot be used while Wi-Fi is on.
- *  - Verify the real Po voltage with a multimeter first (probe in pH 7 buffer: roughly 2.5 V on most modules,
- *    adjust the offset trimmer if needed).  Never assume it is safe.
+ * !!! WIRING AT VOLTAGE: basahin muna ang docs/HARDWARE.md bago paganahin !!!
+ * - 5 V ang supply ng PH-4502C at puwedeng umabot ng halos 5 V ang Po output nito.
+ * - Hindi 5 V tolerant ang ESP32 ADC; hanggang 3.3 V lang ito (halos 3.1 V ang linear range sa 11 dB).
+ * - Maglagay ng voltage divider sa pagitan ng Po at ADC: Po --[R1 10k]--+--[R2 15k]-- GND; ikabit ang ADC sa "+".
+ *   Ratio = R2/(R1+R2) = 0.6, kaya magiging 3.0 V ang 5.0 V. Maglagay din ng 100 nF capacitor mula ADC papuntang GND.
+ * - Dapat magkakabit ang ground ng ESP32, module, at probe.
+ * - Gumamit ng ADC1 pin (GPIO32-39); hindi puwedeng ADC2 kapag bukas ang Wi-Fi.
+ * - Sukatin muna ang totoong Po voltage gamit ang multimeter. Sa pH 7 buffer, nasa ~2.5 V ito sa karamihan ng module;
+ *   i-adjust ang offset trimmer kung kailangan. Huwag ipagpalagay na ligtas ang voltage.
  */
 #include <WiFi.h>
 #include <HTTPClient.h>
@@ -85,7 +85,7 @@ void setupLeds() {
     writeLed(pin, false);
     pinMode(pin, OUTPUT);
   }
-  // Brief boot test separates LED wiring problems from pH classification.
+  // Mabilis na LED test sa startup para malaman kung wiring ang problema, hindi pH classification.
   const char* names[] = {"green", "yellow", "red"};
   for (int i = 0; i < 3; ++i) if (pins[i] >= 0) {
     Serial.printf("LED test: %s GPIO%d ON\n", names[i], pins[i]);
@@ -99,11 +99,11 @@ void setupLeds() {
 static_assert(AQUATRACK_DIVIDER_RATIO > 0.0f && AQUATRACK_DIVIDER_RATIO <= 1.0f,
               "Divider ratio must be greater than zero and at most one.");
 
-// ======================= USER CONFIGURATION =======================
+// ======================= SETTINGS NA PUWEDENG I-CONFIGURE =======================
 const char* WIFI_SSID     = AQUATRACK_WIFI_SSID;
 const char* WIFI_PASSWORD = AQUATRACK_WIFI_PASSWORD;
 
-// Laravel API. For XAMPP/artisan on your PC use its LAN IP (not "localhost"): e.g. php artisan serve --host=0.0.0.0
+// Laravel API URL. Sa XAMPP/PC, LAN IP ang gamitin imbes na "localhost" para maabot ito ng ESP32.
 const char* API_URL       = AQUATRACK_API_URL;
 const char* DEVICE_ID     = AQUATRACK_DEVICE_ID;
 const char* DEVICE_TOKEN  = AQUATRACK_DEVICE_TOKEN;
@@ -111,29 +111,29 @@ const char* FIRMWARE_VER  = AQUATRACK_USE_WIFI ? "1.2.0-wifi" : "1.2.0-usb";
 
 const uint32_t SEND_INTERVAL_MS = AQUATRACK_REPORT_INTERVAL_MS;
 
-// ---- ADC / signal conditioning ----
-const int   PH_PIN            = 34;        // ADC1_CH6, input-only pin
-const float DIVIDER_RATIO     = AQUATRACK_DIVIDER_RATIO; // R2/(R1+R2): 0.50 for two 10k resistors; 0.60 for 10k/15k.
-const int   SAMPLES           = 25;        // samples per measurement (median filtered)
-const float EMA_ALPHA         = 0.25f;     // smoothing between measurements (0..1, lower = smoother)
+// ---- ADC reading at pag-filter ng signal ----
+const int   PH_PIN            = 34;        // ADC1_CH6; input lang ang pin na ito.
+const float DIVIDER_RATIO     = AQUATRACK_DIVIDER_RATIO; // R2/(R1+R2): 0.50 para sa 10k/10k; 0.60 para sa 10k/15k.
+const int   SAMPLES           = 25;        // Bilang ng sample kada sukat; median ang ginagamit para bawas ingay.
+const float EMA_ALPHA         = 0.25f;     // Pampakinis ng readings; mas mababa = mas smooth pero mas mabagal sumunod.
 
-// ---- Two-point calibration (module-side millivolts, i.e. BEFORE the divider) ----
-// 1) Rinse probe, put it in buffer A (pH 6.86 or 7.00), wait to stabilise, read "Module mV" in Serial Monitor -> CAL_MV_A
-// 2) Rinse, put it in buffer B (pH 4.01), wait, read "Module mV"                                            -> CAL_MV_B
-// Use fresh, in-date buffer solutions at the same temperature. Re-calibrate regularly.
+// ---- Two-point calibration; millivolts ito sa module bago dumaan sa voltage divider ----
+// 1) Banlawan ang probe, ilagay sa buffer A (pH 6.86 o 7.00), hintaying stable, at kunin ang "Module mV" sa Serial Monitor -> CAL_MV_A.
+// 2) Banlawan ulit, ilagay sa buffer B (pH 4.01), hintaying stable, at kunin ang "Module mV" -> CAL_MV_B.
+// Gumamit ng sariwa at hindi expired na buffer na pareho ang temperatura; ulitin ang calibration nang regular.
 const float CAL_PH_A = AQUATRACK_CAL_PH_A; const float CAL_MV_A = AQUATRACK_CAL_MV_A;
 const float CAL_PH_B = AQUATRACK_CAL_PH_B; const float CAL_MV_B = AQUATRACK_CAL_MV_B;
 const PhCalibrationPoint PH_CAL_A = {CAL_PH_A, CAL_MV_A};
 const PhCalibrationPoint PH_CAL_B = {CAL_PH_B, CAL_MV_B};
 const PhCalibrationPoint PH_CAL_C = {AQUATRACK_CAL_PH_C, AQUATRACK_CAL_MV_C};
 
-// ---- Sensor sanity limits ----
-const float MODULE_MV_MIN   = 100.0f;      // below -> sensor/wiring fault
-const float MODULE_MV_MAX   = 4900.0f;     // above -> saturated / fault
-const float MAX_NOISE_MV    = 60.0f;       // spread (max-min of middle samples) above this -> unstable/disconnected
+// ---- Hangganan para matukoy ang posibleng sensor o wiring issue ----
+const float MODULE_MV_MIN   = 100.0f;      // Kapag mas mababa, posibleng disconnected ang sensor o wiring.
+const float MODULE_MV_MAX   = 4900.0f;     // Kapag mas mataas, posibleng saturated o may fault.
+const float MAX_NOISE_MV    = 60.0f;       // Kapag mas malaki ang spread, unstable o disconnected ang sensor.
 const float PH_VALID_MIN    = 0.0f, PH_VALID_MAX = 14.0f;
 
-const long  TZ_OFFSET_SEC   = 8 * 3600;    // Philippines UTC+8
+const long  TZ_OFFSET_SEC   = 8 * 3600;    // UTC+8 ang oras sa Pilipinas.
 // =================================================================
 
 struct Sample { float ph; int mv; const char* status; char ts[32]; bool hasTs; };
@@ -146,7 +146,7 @@ int queueLen = 0;
 float emaPh = NAN;
 uint32_t lastSend = 0;
 
-// ---------- helpers ----------
+// ---------- Mga helper function ----------
 bool timeSynced() { return time(nullptr) > 1700000000; }
 
 bool isoNow(char* out, size_t n) {
@@ -166,10 +166,10 @@ void connectWifi() {
   while (WiFi.status() != WL_CONNECTED && millis() - t0 < 20000) { delay(500); }
   if (WiFi.status() == WL_CONNECTED) {
     Serial.printf("\nWi-Fi OK, IP %s\n", WiFi.localIP().toString().c_str());
-    configTime(0, 0, "pool.ntp.org", "time.google.com");   // keep system clock in UTC; we format +08:00 ourselves
+    configTime(0, 0, "pool.ntp.org", "time.google.com");   // UTC ang system clock; +08:00 ang nilalagay sa timestamp.
   } else {
     Serial.printf("\nWi-Fi failed, status %d (will retry)\n", (int)WiFi.status());
-    // Cancel the failed attempt before scanning/retrying a hotspot that started later.
+    // I-reset ang nabigong koneksyon bago mag-scan at sumubok ulit ng hotspot.
     WiFi.disconnect(false, false);
     delay(200);
     int found = WiFi.scanNetworks(false, true);
@@ -189,22 +189,22 @@ void connectWifi() {
 
 int cmpInt(const void* a, const void* b) { return *(const int*)a - *(const int*)b; }
 
-// Reads the pin, returns the MEDIAN millivolt at the ADC pin and the spread of the middle samples.
+// Binabasa ang pin, kinukuha ang median millivolts, at sinusukat ang spread ng gitnang samples.
 int readAdcMv(float& spreadMv) {
   int v[SAMPLES];
   for (int i = 0; i < SAMPLES; i++) { v[i] = analogReadMilliVolts(PH_PIN); delay(8); }
   qsort(v, SAMPLES, sizeof(int), cmpInt);
-  int lo = SAMPLES / 4, hi = SAMPLES - SAMPLES / 4 - 1;      // drop the extreme quarters
+  int lo = SAMPLES / 4, hi = SAMPLES - SAMPLES / 4 - 1;      // Inaalis sa spread check ang pinakamataas at pinakamababang quarter.
   spreadMv = (v[hi] - v[lo]) / DIVIDER_RATIO;
   return v[SAMPLES / 2];
 }
 
-// Optional three-point calibration uses one linear segment on each side of buffer A.
+// Kapag naka-enable, dalawang linear segment ang gamit ng three-point calibration sa paligid ng buffer A.
 float mvToPh(float moduleMv) {
   return phFromMv(moduleMv, PH_CAL_A, PH_CAL_B, PH_CAL_C, AQUATRACK_CAL_THREE_POINT);
 }
 
-// Takes one measurement. status: "ok" | "disconnected" | "error". NEVER invents a value.
+// Kumukuha ng isang sukat at nagbabalik ng status; hindi gumagawa ng pH value kapag walang valid na calibration.
 bool measure(float& ph, int& moduleMv, const char*& status) {
   float spread;
   int adcMv = readAdcMv(spread);
@@ -213,7 +213,7 @@ bool measure(float& ph, int& moduleMv, const char*& status) {
 
   if (moduleMv < MODULE_MV_MIN || moduleMv > MODULE_MV_MAX) { status = "disconnected"; return false; }
   if (spread > MAX_NOISE_MV)                                { status = "error";        return false; }
-  // Send raw mV but no guessed pH until calibration is entered.
+  // Raw millivolts lang ang ipadala hangga't hindi pa valid ang calibration; huwag manghula ng pH.
   if (!AQUATRACK_CALIBRATED || !phCalibrationValid(PH_CAL_A, PH_CAL_B, PH_CAL_C, AQUATRACK_CAL_THREE_POINT)) {
     Serial.println("Calibration required: update config.local.h; pH will be null.");
     status = "error"; return false;
@@ -227,11 +227,11 @@ bool measure(float& ph, int& moduleMv, const char*& status) {
   return true;
 }
 
-// Identical payload for Wi-Fi HTTP and the USB serial bridge. No token on serial.
+// Pareho ang payload para sa Wi-Fi API at USB serial bridge; hindi isinasama ang token sa serial output.
 String readingJson(const Sample& s) {
   String body = "{\"device_id\":\"" + String(DEVICE_ID) + "\",";
   if (strcmp(s.status, "ok") == 0) body += "\"ph_value\":" + String(s.ph, 2) + ","; else body += "\"ph_value\":null,";
-  body += "\"temperature\":null,";                                   // no temperature sensor installed
+  body += "\"temperature\":null,";                                   // Wala pang nakakabit na temperature sensor.
   body += "\"raw_voltage_mv\":" + String(s.mv) + ",";
   body += "\"sensor_status\":\"" + String(s.status) + "\",";
   body += "\"firmware\":\"" + String(FIRMWARE_VER) + "\"";
@@ -240,8 +240,8 @@ String readingJson(const Sample& s) {
   return body;
 }
 
-// ---------- HTTP ----------
-// Only 200/201 mean stored/duplicate. Discard 422; retry other failures later.
+// ---------- Pagpadala ng reading sa API ----------
+// 200/201 lang ang tagumpay; itinatapon ang 422 at sinusubukan ulit sa ibang error.
 bool postReading(const Sample& s) {
   if (WiFi.status() != WL_CONNECTED) return false;
   HTTPClient http;
@@ -261,11 +261,11 @@ bool postReading(const Sample& s) {
   if (code == 404) Serial.println("Check API_URL: must end in /api/v1/readings.");
   if (code == 422) { http.end(); return true; }
   http.end();
-  return false;   // network error or 5xx: keep in queue
+  return false;   // Network error o 5xx; iwan muna sa queue para ma-retry.
 }
 
 void enqueue(const Sample& s) {
-  if (queueLen == QUEUE_MAX) { memmove(&queueBuf[0], &queueBuf[1], sizeof(Sample) * (QUEUE_MAX - 1)); queueLen--; }  // drop oldest
+  if (queueLen == QUEUE_MAX) { memmove(&queueBuf[0], &queueBuf[1], sizeof(Sample) * (QUEUE_MAX - 1)); queueLen--; }  // Kapag puno, pinakalumang reading ang inaalis.
   queueBuf[queueLen++] = s;
 }
 
@@ -300,7 +300,7 @@ void setup() {
     WiFi.mode(WIFI_OFF);
     Serial.println("AquaTrack USB mode: send serial reports to the PC bridge; Wi-Fi is off.");
   }
-  lastSend = millis() - SEND_INTERVAL_MS;   // first reading right away
+  lastSend = millis() - SEND_INTERVAL_MS;   // Ipadala agad ang unang reading pagkatapos mag-start.
 }
 
 void loop() {
@@ -319,7 +319,7 @@ void loop() {
 
     if (AQUATRACK_USE_WIFI) {
       if (postReading(s)) flushQueue();
-      else if (s.hasTs) enqueue(s);   // only queue when we have a real timestamp
+      else if (s.hasTs) enqueue(s);   // I-queue lang kung may totoong timestamp para maiwasan ang duplicate.
     } else {
       Serial.println(String("AQUATRACK_READING ") + readingJson(s));
     }

@@ -6,6 +6,7 @@ use App\Models\Order;
 use App\Models\User;
 use App\Models\UserNotification;
 
+// Gumagawa ng in-app notifications para sa mga pagbabago sa order.
 class OrderNotificationService
 {
     public static function orderPlaced(Order $order): void

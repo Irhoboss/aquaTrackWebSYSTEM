@@ -18,6 +18,7 @@ class CheckSystem extends Command
     {
         foreach (Device::where('is_active', true)->get() as $d) {
             $key = "offline:{$d->id}";
+            // Binibigyan muna ng reporting window ang bagong device bago ito markahang offline.
             $grace = $d->created_at->gt(now()->subMinutes((int) Setting::get('offline_minutes')));
             if (!$d->isOnline() && !$grace) {
                 AlertService::raise('sensor_offline', 'critical', "Sensor not reporting: {$d->name}",

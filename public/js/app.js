@@ -1,4 +1,4 @@
-/* AquaTrack front-end: theme, live polling, dashboard, reports, chat */
+/* Front-end helpers para sa theme, live data, dashboard, reports, at chat. */
 (() => {
   const $ = (s, r = document) => r.querySelector(s);
   const $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -10,7 +10,7 @@
     fetch(url, { headers: { Accept: 'application/json', 'Content-Type': 'application/json', 'X-CSRF-TOKEN': csrf }, ...opt })
       .then(r => { if (!r.ok) throw new Error(r.status); return r.json(); });
 
-  /* ---------- dark mode ---------- */
+  /* ---------- Pagpalit ng light at dark theme ---------- */
   const toggle = $('#themeToggle');
   const syncToggle = () => toggle?.setAttribute('aria-pressed', root.dataset.theme === 'dark');
   syncToggle();
@@ -22,14 +22,14 @@
     window.dispatchEvent(new Event('themechange'));
   });
 
-  /* ---------- search (filters any [data-search] element) ---------- */
+  /* ---------- Search na nagtatago ng hindi tugmang data-search items ---------- */
   const applySearch = () => {
     const v = ($('#q')?.value || '').trim().toLowerCase();
     $$('[data-search]').forEach(el => { el.hidden = Boolean(v) && !el.dataset.search.toLowerCase().includes(v); });
   };
   $('#q')?.addEventListener('input', applySearch);
 
-  /* ---------- chart helpers ---------- */
+  /* ---------- Shared settings at helpers para sa charts ---------- */
   const themeCharts = () => {
     if (!window.Chart) return;
     Chart.defaults.color = cv('--muted');
@@ -43,7 +43,7 @@
   };
   const legend = { position: 'bottom', labels: { usePointStyle: true, boxWidth: 8 } };
 
-  /* ---------- live polling (device chip on every page) ---------- */
+  /* ---------- Regular na pagkuha ng device status habang visible ang page ---------- */
   const subs = [];
   const chip = s => {
     const c = $('#devChip'); if (!c) return;
@@ -61,7 +61,7 @@
 
   const pages = {};
 
-  /* ---------- dashboard ---------- */
+  /* ---------- Live dashboard at pH chart ---------- */
   pages.dashboard = () => {
     const ledTxt = { ACIDIC: 'Yellow light: acidic', NORMAL: 'Green light: normal', ALKALINE: 'Red light: alkaline' };
     let chart, last = window.__SNAP;
@@ -139,7 +139,7 @@
     window.addEventListener('themechange', () => { build(); paint(last); });
   };
 
-  /* ---------- reports ---------- */
+  /* ---------- Report charts, date range, at export link ---------- */
   pages.reports = () => {
     let range = '24h', data, charts = [];
     const make = (id, cfg) => charts.push(new Chart($(id).getContext('2d'), cfg));
@@ -183,7 +183,7 @@
     setInterval(() => { if (!document.hidden) load(); }, 30000);
   };
 
-  /* ---------- chat ---------- */
+  /* ---------- Pagkuha at pagpapadala ng chat messages ---------- */
   pages.chat = () => {
     const list = $('#msgs'), hint = $('#hint'), seen = new Set();
     let last = 0;
@@ -236,7 +236,7 @@
   setInterval(poll, 3000);
   document.addEventListener('visibilitychange', () => { if (!document.hidden) poll(); });
 
-  /* Refresh operational lists after another session changes their records. */
+  /* I-refresh ang operational list kapag may ibang session na nagbago ng records. */
   const liveRefreshTarget = $('[data-live-refresh-url]');
   if (liveRefreshTarget) {
     let knownVersion = null;
@@ -276,7 +276,7 @@
           if (dirtyForm) showPendingRefresh();
           else location.reload();
         }
-      } catch { /* Retry on the next poll. */ }
+      } catch { /* Susubukan ulit sa susunod na poll. */ }
       finally { checkingVersion = false; }
     };
 

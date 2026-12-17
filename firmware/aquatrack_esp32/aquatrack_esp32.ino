@@ -1,2 +1,2 @@
-// Arduino IDE entry point: same API-compatible firmware as PlatformIO.
+// Entry point ito ng Arduino IDE; pareho ang firmware at API behavior sa PlatformIO version.
 #include "../aquatrack_esp32.ino"

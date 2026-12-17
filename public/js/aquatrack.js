@@ -1,4 +1,4 @@
-/* AquaTrack helpers */
+/* Mga helper para sa interactions at live updates ng AquaTrack pages. */
 (function() {
     const root = document.documentElement;
     const authTabs = document.querySelectorAll('[data-auth-tab]');
@@ -213,7 +213,7 @@
         syncSidebarButton();
     }));
 
-    // Add an accessible show/hide control to every password field.
+    // Nagdadagdag ng show/hide button para madaling makita ang tina-type na password.
     document.querySelectorAll('input[type="password"]:not([data-no-password-toggle])').forEach(input => {
         if (input.dataset.passwordToggleReady) return;
         input.dataset.passwordToggleReady = '1';
@@ -245,7 +245,7 @@
         field.appendChild(toggle);
     });
 
-    // Six one-character OTP boxes keep verification quick on mobile and paste-friendly.
+    // Tig-iisang digit ang OTP boxes; gumagana rin ang paste para mabilis sa mobile.
     document.querySelectorAll('[data-otp-input]').forEach(field => {
         const hidden = field.querySelector('input[type="hidden"]');
         const boxes = [...field.querySelectorAll('.otp-box')];
@@ -279,7 +279,7 @@
         });
         sync();
     });
-    // Confirm destructive / important actions with a focused app modal.
+    // Humihingi muna ng kumpirmasyon sa delete at iba pang importanteng action.
     let confirmForm = null;
     let confirmSubmitter = null;
     document.addEventListener('submit', function(e) {
@@ -342,7 +342,7 @@
             return;
         }
         if (f.dataset.confirmed === '1') delete f.dataset.confirmed;
-        // loading indicator on submit buttons (not for downloads)
+        // Ipakita ang loading state habang sinasubmit ang form, maliban sa download buttons.
         const b = f.querySelector('button[type=submit]:not([data-no-loading])');
         if (b && !f.dataset.noLoading) {
             setTimeout(() => {
@@ -392,7 +392,7 @@
         bootstrap.Modal.getOrCreateInstance(signedInModal).show();
     }
 
-    // Copy-to-clipboard buttons: <button data-copy="#selector">
+    // Kinokopya sa clipboard ang laman ng element na tinutukoy ng data-copy.
     document.addEventListener('click', function(e) {
         const b = e.target.closest('[data-copy]');
         if (!b) return;
@@ -404,7 +404,7 @@
         });
     });
 
-    // Poll without overlapping requests.
+    // Iniiwasan ang sabay-sabay na polling request; hihintayin munang matapos ang nauna.
     window.AQ = {
         poll(url, handler, ms, onError = () => {}) {
             let busy = false;
@@ -447,7 +447,7 @@
                 chart.data.datasets[1] = { label: 'Lower limit', data: labels.map(() => min), borderColor: 'rgba(190,139,40,.55)', borderDash: [5, 5], pointRadius: 0, pointHoverRadius: 0, pointHitRadius: 0, borderWidth: 1, tension: 0, fill: false };
                 chart.data.datasets[2] = { label: 'Upper limit', data: labels.map(() => max), borderColor: 'rgba(196,91,91,.55)', borderDash: [5, 5], pointRadius: 0, pointHoverRadius: 0, pointHitRadius: 0, borderWidth: 1, tension: 0, fill: false };
             }
-            // 'active' renders every sample in its hover style, creating rows of circles.
+            // Gamitin ang 'none' para hindi magmukhang puro bilog ang bawat sample point.
             chart.update('none');
         },
     };
@@ -470,12 +470,13 @@
                     unreadBadge.closest('.at-bell')?.classList.remove('notification-arrived');
                     requestAnimationFrame(() => unreadBadge.closest('.at-bell')?.classList.add('notification-arrived'));
                 }
-            } catch (e) { /* retry on the next interval */ }
+            } catch (e) { /* Susubukan ulit sa susunod na interval. */ }
         };
         setInterval(refreshUnread, 10000);
     }
 
-    // One shared refresh signal keeps every page current after successful app writes.
+    // Isang shared marker ang ginagamit para malaman ng lahat ng page kapag may nabagong data.
+    // Kung may ine-edit na form, refresh button muna para hindi mawala ang hindi pa nasasave.
     const liveVersionUrl = document.querySelector('meta[name="live-version-url"]')?.content;
     if (liveVersionUrl) {
         let knownVersion = null;
@@ -514,7 +515,7 @@
                 if (!pendingRefresh) return;
                 if (editingForm) showRefreshNotice();
                 else window.location.reload();
-            } catch { /* Retry on the next poll. */ }
+            } catch { /* Susubukan ulit sa susunod na poll. */ }
             finally { checking = false; }
         };
 
@@ -523,7 +524,7 @@
         document.addEventListener('visibilitychange', () => { if (!document.hidden) checkLiveVersion(); });
     }
 
-    // Use a short liquid cover only for the main public/auth/dashboard routes.
+    // Maikling water transition lang ang ginagamit sa landing, login, at dashboard pages.
     const pageTransition = document.querySelector('.aq-page-transition');
     const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     if (pageTransition && !reduceMotion) {
@@ -614,7 +615,7 @@
                     const radius = 82 + coverage * (maxRadius - 82);
                     const time = now;
 
-                    // A glass-like circular reservoir grows to cover the screen, matching the water gauge reference.
+                    // Lumalaki ang bilog na parang glass reservoir hanggang matakpan ang screen.
                     oceanContext.save();
                     oceanContext.shadowColor = 'rgba(7,45,66,.32)';
                     oceanContext.shadowBlur = Math.max(18, radius * .12);
@@ -633,7 +634,7 @@
                     oceanContext.arc(cx, cy, radius * .955, 0, Math.PI * 2);
                     oceanContext.clip();
 
-                    // Subtle gauge ticks sit above the waterline like the circular meter in the reference.
+                    // Mga maliliit na marka sa taas ng waterline para magmukhang gauge.
                     if (radius > 115) {
                         oceanContext.save();
                         oceanContext.strokeStyle = 'rgba(190,224,239,.24)';
@@ -667,7 +668,7 @@
                         }
                     });
 
-                    // Soft highlights remain clipped inside the glass reservoir.
+                    // Nasa loob lang ng glass shape ang light highlights.
                     oceanContext.save();
                     oceanContext.globalCompositeOperation = 'screen';
                     const glint = oceanContext.createRadialGradient(cx - radius * .3, cy - radius * .35, radius * .02, cx - radius * .3, cy - radius * .35, radius * .7);
@@ -678,7 +679,7 @@
                     oceanContext.restore();
                     oceanContext.restore();
 
-                    // A slim luminous rim sells the thick glass edge without obscuring the water.
+                    // Manipis na liwanag sa gilid para litaw ang glass nang hindi natatakpan ang tubig.
                     oceanContext.beginPath();
                     oceanContext.arc(cx, cy, radius * .974, -.88, 2.72);
                     oceanContext.strokeStyle = 'rgba(235,255,255,.72)';
@@ -724,7 +725,7 @@
         try {
             arriving = sessionStorage.getItem(transitionKey) === '1';
             sessionStorage.removeItem(transitionKey);
-        } catch (error) { /* storage can be disabled */ }
+        } catch (error) { /* Tuloy pa rin kahit naka-disable ang browser storage. */ }
         const navEntry = performance.getEntriesByType?.('navigation')?.[0];
         const referrer = (() => { try { return new URL(document.referrer); } catch (error) { return null; } })();
         const cameFromAquaTrack = referrer?.origin === window.location.origin && isLandingOrLogin(referrer.pathname);
@@ -743,7 +744,7 @@
             if (destination.pathname === window.location.pathname) return;
 
             event.preventDefault();
-            try { sessionStorage.setItem(transitionKey, '1'); } catch (error) { /* transition still works without arrival state */ }
+            try { sessionStorage.setItem(transitionKey, '1'); } catch (error) { /* Gumagana pa rin ang transition kahit walang arrival state. */ }
             document.documentElement.classList.add('aq-transition-active', 'aq-transition-leaving');
             window.setTimeout(() => { window.location.assign(destination.href); }, 680);
         });

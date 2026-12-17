@@ -8,6 +8,7 @@ use App\Models\User;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
+// Database cart operations para manatili ang laman ng cart kahit magpalit ng session.
 class CustomerCart
 {
     public function quantitiesFor(User $user): array
@@ -22,6 +23,7 @@ class CustomerCart
     public function add(User $user, Product $product, int $quantity): int
     {
         return DB::transaction(function () use ($user, $product, $quantity): int {
+            // Sabay nilolock ang stock at cart row para hindi lumampas sa available na stock ang dalawang request.
             $product = Product::query()->lockForUpdate()->findOrFail($product->id);
             abort_unless($product->is_active, 404);
 
@@ -108,6 +110,7 @@ class CustomerCart
             }
 
             DB::transaction(function () use ($user, $productId, $quantity): void {
+                // Baka luma na ang guest cart, kaya nililimitahan sa kasalukuyang stock ang ililipat sa account.
                 $product = Product::query()
                     ->where('is_active', true)
                     ->lockForUpdate()

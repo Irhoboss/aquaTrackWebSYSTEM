@@ -10,6 +10,7 @@ use App\Support\Fmt;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 
+// Nagre-record ng staff attendance at nagpapakita ng attendance history.
 class AttendanceController extends Controller
 {
     public function index(Request $request)

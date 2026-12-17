@@ -8,6 +8,7 @@ use App\Models\Container;
 use App\Services\DashboardService;
 use Illuminate\Http\Request;
 
+// Pinagsasama ang summary data na ipinapakita sa dashboard ng admin at staff.
 class DashboardController extends Controller
 {
     public function index(Request $request)
@@ -28,7 +29,7 @@ class DashboardController extends Controller
         ]);
     }
 
-    /** JSON polled by the dashboard (no full page reload). */
+    /** JSON na kinukuha ng dashboard para mag-update ang data nang hindi nire-reload ang buong page. */
     public function stats(Request $request)
     {
         return response()->json(DashboardService::stats($request->user()));

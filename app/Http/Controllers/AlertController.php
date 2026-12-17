@@ -7,6 +7,7 @@ use App\Support\Audit;
 use App\Support\Fmt;
 use Illuminate\Http\Request;
 
+// Pagtingin, pag-acknowledge, at pag-resolve ng alerts ayon sa role access.
 class AlertController extends Controller
 {
     public function index(Request $request)

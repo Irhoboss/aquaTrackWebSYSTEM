@@ -10,6 +10,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
+// Mga delivery na assigned sa driver, kasama ang status updates at container scan flow.
 class DriverController extends Controller
 {
     public function index(Request $request)

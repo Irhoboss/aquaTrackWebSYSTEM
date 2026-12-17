@@ -11,7 +11,7 @@ use App\Models\User;
 use App\Services\PhClassifier;
 use Illuminate\Database\Seeder;
 
-/** Optional demo data:  php artisan db:seed --class=DemoSeeder   (delete the demo records before real use) */
+/** Optional na demo records: patakbuhin ang command sa ibaba; burahin ang demo data bago gumamit ng totoong records. */
 class DemoSeeder extends Seeder
 {
     public function run(): void
@@ -21,7 +21,7 @@ class DemoSeeder extends Seeder
         User::firstOrCreate(['username' => 'manager'], ['name' => 'Demo Manager', 'email' => 'manager@aquatrack.test', 'role' => 'manager', 'password' => 'Manager!2026', 'must_change_password' => true]);
         User::firstOrCreate(['username' => 'staff'], ['name' => 'Demo Staff', 'email' => 'staff@aquatrack.test', 'role' => 'staff', 'password' => 'Staff!2026', 'must_change_password' => true]);
 
-        // Storefront data gives the customer, driver, and admin views meaningful content on first demo run.
+        // Naglalagay ng sample storefront data para may makita sa customer, driver, at admin pages sa demo.
         foreach ([
             ['Purified Water Refill', 'Fresh purified water for your 5-gallon container.', 35.00, 48, 'refill'],
             ['5-Gallon Delivery', 'Sealed purified water delivered to your address.', 55.00, 32, 'gallon'],

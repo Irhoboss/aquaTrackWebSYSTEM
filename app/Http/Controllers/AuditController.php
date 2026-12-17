@@ -7,6 +7,7 @@ use App\Models\User;
 use App\Support\Fmt;
 use Illuminate\Http\Request;
 
+// Nagpapakita ng audit trail para makita kung sino ang gumawa ng system actions.
 class AuditController extends Controller
 {
     public function index(Request $request)

@@ -19,6 +19,7 @@ use Illuminate\Validation\ValidationException;
 use Laravel\Socialite\Facades\Socialite;
 use Laravel\Socialite\Two\InvalidStateException;
 
+// Dito dumadaan ang login, registration, password recovery, at Google sign-in.
 class AuthController extends Controller
 {
     public function showLogin() { return view('auth.login', ['authMode' => 'login']); }
@@ -256,6 +257,7 @@ class AuthController extends Controller
             return redirect()->route('login')->withErrors(['login' => 'This account is deactivated or still waiting for approval.']);
         }
 
+        // Existing AquaTrack accounts lang ang puwedeng mag-Google sign-in; hindi ito gumagawa ng bagong account o role.
         Auth::login($user);
         $request->session()->regenerate();
         $customerCart->mergeSession($user, (array) $request->session()->pull('aq_cart', []));

@@ -9,10 +9,10 @@ return new class extends Migration {
     {
         if (!Schema::hasTable('devices')) Schema::create('devices', function (Blueprint $t) {
             $t->id();
-            $t->string('device_id', 64)->unique();          // e.g. AQUATRACK-ESP32-001
+            $t->string('device_id', 64)->unique();          // Halimbawa: AQUATRACK-ESP32-001.
             $t->string('name');
             $t->string('location')->nullable();
-            $t->string('token_hash', 64)->nullable()->unique(); // sha256 of the device token (token itself is never stored)
+            $t->string('token_hash', 64)->nullable()->unique(); // Hash lang ang naka-save; hindi iniimbak ang mismong token.
             $t->boolean('is_active')->default(true);
             $t->timestamp('last_seen_at')->nullable();
             $t->string('last_ip', 45)->nullable();
@@ -26,12 +26,12 @@ return new class extends Migration {
             $t->decimal('ph_value', 5, 2)->nullable();
             $t->decimal('temperature', 5, 2)->nullable();
             $t->unsignedSmallInteger('raw_voltage_mv')->nullable();
-            $t->string('sensor_status', 20)->default('ok');  // ok | disconnected | error
-            $t->string('status', 20)->index();               // low | normal | high | invalid | sensor_error
+            $t->string('sensor_status', 20)->default('ok');  // Kalagayan ng sensor: ok, disconnected, o error.
+            $t->string('status', 20)->index();               // Resulta ng pH check: low, normal, high, invalid, o sensor_error.
             $t->dateTime('measured_at');
             $t->dateTime('received_at');
             $t->timestamps();
-            $t->unique(['device_id', 'measured_at']);        // prevents duplicate uploads
+            $t->unique(['device_id', 'measured_at']);        // Iniiwasan ang duplicate upload ng parehong reading.
             $t->index('measured_at');
         });
 
@@ -70,7 +70,7 @@ return new class extends Migration {
             $t->foreignId('container_id')->constrained()->restrictOnDelete();
             $t->foreignId('inspected_by')->nullable()->constrained('users')->nullOnDelete();
             $t->date('inspected_at');
-            $t->string('result', 20);                        // pass | needs_attention | fail
+            $t->string('result', 20);                        // Resulta ng inspection: pass, needs_attention, o fail.
             $t->string('condition', 20);
             $t->text('findings')->nullable();
             $t->text('corrective_action')->nullable();
@@ -82,7 +82,7 @@ return new class extends Migration {
             $t->id();
             $t->foreignId('container_id')->constrained()->restrictOnDelete();
             $t->foreignId('user_id')->nullable()->constrained()->nullOnDelete();
-            $t->string('type', 20);                          // maintenance | repair | replacement
+            $t->string('type', 20);                          // Uri ng ginawa: maintenance, repair, o replacement.
             $t->date('performed_at');
             $t->text('description')->nullable();
             $t->decimal('cost', 12, 2)->nullable();
@@ -92,15 +92,15 @@ return new class extends Migration {
         Schema::create('alerts', function (Blueprint $t) {
             $t->id();
             $t->string('type', 30)->index();
-            $t->string('severity', 10);                      // info | warning | critical
+            $t->string('severity', 10);                      // Bigat ng alert: info, warning, o critical.
             $t->string('title');
             $t->text('description')->nullable();
             $t->string('dedupe_key')->index();
             $t->foreignId('device_id')->nullable()->constrained()->nullOnDelete();
-            $t->string('related_type', 30)->nullable();      // item | container | device
+            $t->string('related_type', 30)->nullable();      // Uri ng record na tinutukoy: item, container, o device.
             $t->unsignedBigInteger('related_id')->nullable();
             $t->string('related_label')->nullable();
-            $t->string('status', 20)->default('new')->index(); // new | acknowledged | resolved
+            $t->string('status', 20)->default('new')->index(); // Status ng alert: new, acknowledged, o resolved.
             $t->unsignedInteger('occurrences')->default(1);
             $t->timestamp('last_seen_at')->nullable();
             $t->foreignId('acknowledged_by')->nullable()->constrained('users')->nullOnDelete();
@@ -130,7 +130,7 @@ return new class extends Migration {
             $t->string('subject_type', 40)->nullable();
             $t->unsignedBigInteger('subject_id')->nullable();
             $t->string('subject_label')->nullable();
-            $t->json('details')->nullable();                 // never contains passwords or tokens
+            $t->json('details')->nullable();                 // Hindi dapat maglaman ng password o token ang audit details.
             $t->string('ip', 45)->nullable();
             $t->timestamp('created_at')->useCurrent()->index();
         });

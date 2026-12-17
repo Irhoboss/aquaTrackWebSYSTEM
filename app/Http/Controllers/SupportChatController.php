@@ -6,6 +6,7 @@ use App\Models\SupportMessage;
 use App\Models\User;
 use Illuminate\Http\Request;
 
+// Customer messages ay napupunta sa support inbox ng admin/staff na may chat access.
 class SupportChatController extends Controller
 {
     public function index(Request $request)

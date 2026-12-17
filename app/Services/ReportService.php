@@ -12,6 +12,7 @@ use App\Support\Fmt;
 use App\Support\Setting;
 use Carbon\Carbon;
 
+// Dito kinukuha at inaayos ang rows, summaries, at chart data ng bawat report.
 class ReportService
 {
     public const TYPES = [
@@ -24,7 +25,7 @@ class ReportService
         'user_activity' => 'User activity (owner only)',
     ];
 
-    /** All reports return: title, columns, rows, summary, and zero or more charts. */
+    /** Pare-pareho ang format ng report data: title, columns, rows, summary, at puwedeng charts. */
     public static function build(string $type, ?string $from, ?string $to, string $group = 'day'): array
     {
         $fromUtc = Fmt::dayStart($from);

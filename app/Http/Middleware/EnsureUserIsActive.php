@@ -6,6 +6,7 @@ use Closure;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 
+// Hinaharang ang login session ng account na na-deactivate o hindi pa approved.
 class EnsureUserIsActive
 {
     public function handle(Request $request, Closure $next)

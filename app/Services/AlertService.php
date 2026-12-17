@@ -10,9 +10,10 @@ use App\Support\Setting;
 
 class AlertService
 {
-    /** Creates an alert unless an identical one is still open (dedupe) - then it only counts the repeat. */
+    /** Gumagawa ng alert kung wala pang kaparehong bukas; kung meron na, dinadagdagan lang ang bilang. */
     public static function raise(string $type, string $severity, string $title, ?string $description, string $key, array $ctx = []): Alert
     {
+        // Isang open alert lang kada kondisyon; ina-update ang oras nito para hindi mapuno ng duplicate alerts.
         $open = Alert::where('dedupe_key', $key)->open()->first();
         if ($open) {
             $open->update(['occurrences' => $open->occurrences + 1, 'last_seen_at' => now(), 'description' => $description ?? $open->description]);
@@ -26,7 +27,7 @@ class AlertService
         return $alert;
     }
 
-    /** Recovery logic: closes open alerts whose condition has cleared. */
+    /** Isinasara ang mga bukas na alert kapag nawala na ang sanhi nito. */
     public static function recover(array|string $keys, string $note = 'Auto-resolved: the condition returned to normal.'): void
     {
         Alert::whereIn('dedupe_key', (array) $keys)->open()
@@ -35,6 +36,7 @@ class AlertService
 
     private static function notify(Alert $alert): void
     {
+        // Tinitingnan muna ang notification setting bago ipadala ang alert sa mga active na user.
         $pref = match (true) {
             str_starts_with($alert->type, 'ph_'), str_starts_with($alert->type, 'sensor_') => 'notify_ph_alerts',
             default => 'notify_container_alerts',

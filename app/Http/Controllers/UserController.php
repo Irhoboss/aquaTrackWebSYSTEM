@@ -9,6 +9,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 
+// Admin/owner account management, kasama ang role, driver details, at password reset.
 class UserController extends Controller
 {
     public function index(Request $request)
@@ -75,11 +76,11 @@ class UserController extends Controller
         $data['is_active'] = $request->boolean('is_active');
         $self = $user->id === $request->user()->id;
 
-        // Nobody can elevate / demote / deactivate themselves.
+        // Hindi puwedeng palitan ng user ang sarili niyang role o i-deactivate ang sarili niyang account.
         if ($self && ($data['role'] !== $user->role || !$data['is_active'])) {
             return back()->withInput()->with('error', 'You cannot change your own role or deactivate your own account.');
         }
-        // Always keep at least one active owner.
+        // Dapat laging may kahit isang active na owner para hindi mawalan ng access ang system.
         $losesOwner = $user->role === 'owner' && $user->is_active && ($data['role'] !== 'owner' || !$data['is_active']);
         if ($losesOwner && User::where('role', 'owner')->where('is_active', true)->where('id', '!=', $user->id)->doesntExist()) {
             return back()->withInput()->with('error', 'This is the last active owner. Create or activate another owner first.');
@@ -101,7 +102,7 @@ class UserController extends Controller
     {
         $temp = Str::password(12, symbols: false);
         $user->update(['password' => $temp, 'must_change_password' => true]);
-        Audit::log('user.password_reset', $user); // the temporary password itself is never logged
+        Audit::log('user.password_reset', $user); // Action lang ang nilolog; hindi isinasama ang temporary password.
         return back()->with('success', 'Password reset. Give the temporary password to the user.')->with('temp_password', $temp);
     }
 }

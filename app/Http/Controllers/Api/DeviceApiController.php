@@ -11,6 +11,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Validator;
 
+// Tumatanggap ng heartbeat at reading uploads mula sa authenticated ESP32 devices.
 class DeviceApiController extends Controller
 {
     public function store(Request $request): JsonResponse
@@ -63,7 +64,7 @@ class DeviceApiController extends Controller
         ], $created ? 201 : 200);
     }
 
-    /** Lightweight "I'm alive" ping. Also tells the device how often to report. */
+    /** Heartbeat ng device; dito rin kinukuha kung gaano kadalas dapat mag-report. */
     public function heartbeat(Request $request): JsonResponse
     {
         return response()->json([

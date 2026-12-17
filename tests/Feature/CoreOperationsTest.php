@@ -379,7 +379,7 @@ class CoreOperationsTest extends TestCase
         $this->postJson('/api/v1/readings', array_replace($payload, ['device_id' => 'OTHER-ESP']), $headers)
             ->assertForbidden();
         $this->assertDatabaseCount('readings', 0);
-        // No NTP timestamp yet: use the backend timestamp, as the firmware does.
+        // Kapag wala pang oras mula NTP, oras ng backend ang ginagamit gaya ng ginagawa ng firmware.
         $this->postJson('/api/v1/readings', $payload, $headers)->assertCreated()
             ->assertJsonPath('data.status', 'sensor_error')->assertJsonPath('data.ph_value', null);
         $this->assertDatabaseHas('readings', [
@@ -389,7 +389,7 @@ class CoreOperationsTest extends TestCase
         $this->assertSame('1.1.0', $device->fresh()->firmware);
         $this->assertNotNull($device->fresh()->last_seen_at);
 
-        // A fault report must remain visible even though it cannot enter the pH chart.
+        // Dapat makita pa rin ang fault report kahit hindi ito maisama sa pH chart.
         $this->actingAs($this->makeUser('admin'))->getJson('/monitoring/live')
             ->assertOk()
             ->assertJsonPath('latest.ph', '—')

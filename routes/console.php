@@ -2,5 +2,6 @@
 
 use Illuminate\Support\Facades\Schedule;
 
-// Detects offline devices, low stock, overdue inspections, etc. Run `php artisan schedule:work` in development.
+// Kada limang minuto, chine-check kung may offline sensor o due na inspection/replacement alert.
+// Sa local setup, patakbuhin ang `php artisan schedule:work` para umandar ang scheduler.
 Schedule::command('aquatrack:check')->everyFiveMinutes();

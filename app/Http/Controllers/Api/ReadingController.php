@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Reading;
 use Illuminate\Http\Request;
 
+// Nagbibigay ng reading history at status data sa mga page at API consumers.
 class ReadingController extends Controller
 {
     public function store(Request $request)

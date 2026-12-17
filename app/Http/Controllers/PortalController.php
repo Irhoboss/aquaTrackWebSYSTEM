@@ -6,6 +6,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
+// Mga customer portal action para sa product catalog, cart, at pag-order.
 class PortalController extends Controller
 {
  public function dashboard(Request $r){$u=$r->user();if($u->isStaff()){$query=Order::with('customer','items');if($u->role==='rider')$query->where('status','out_for_delivery');$orders=$query->latest()->limit(20)->get();$stats=['orders'=>Order::whereNotIn('status',['delivered','cancelled'])->count(),'products'=>Product::where('is_active',true)->count(),'customers'=>User::where('role','customer')->count(),'low'=>Product::where('stock','<=',5)->count()];return view('portal.staff',compact('orders','stats'));}$orders=$u->orders()->with('items')->latest()->limit(6)->get();$products=Product::where('is_active',true)->orderBy('name')->limit(4)->get();return view('portal.customer',compact('orders','products'));}

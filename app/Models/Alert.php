@@ -17,7 +17,7 @@ class Alert extends Model
 
     public function scopeOpen(Builder $q): Builder { return $q->whereIn('status', ['new', 'acknowledged']); }
 
-    /** Users only see alerts for the types their role is notified about. */
+    /** Ipinapakita lang sa user ang alert types na para sa role niya. */
     public function scopeVisibleTo(Builder $q, User $user): Builder
     {
         $types = collect(config('aquatrack.alert_roles'))->filter(fn ($roles) => in_array($user->role, $roles))->keys()->all();

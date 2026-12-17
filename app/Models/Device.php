@@ -21,7 +21,7 @@ class Device extends Model
             && $this->last_seen_at->gte(now()->subMinutes((int) Setting::get('offline_minutes')));
     }
 
-    /** Creates a new random token, stores only its hash, and returns the plain token (show it once). */
+    /** Gumagawa ng bagong token; hash lang ang sine-save at isang beses lang ibinabalik ang plain token. */
     public function issueToken(): string
     {
         $plain = Str::random(48);

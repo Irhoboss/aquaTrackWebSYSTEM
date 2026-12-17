@@ -17,7 +17,7 @@ class MonitoringController extends Controller
         return view('monitoring.index', ['devices' => Device::orderBy('name')->get()]);
     }
 
-    /** Polled JSON for the monitoring page. */
+    /** JSON data na paulit-ulit kinukuha ng monitoring page para mag-refresh ang readings. */
     public function live(Request $request)
     {
         $hours = ['1h' => 1, '24h' => 24, '7d' => 168, '30d' => 720][$request->input('range', '24h')] ?? 24;
@@ -25,7 +25,7 @@ class MonitoringController extends Controller
 
         $valid = Reading::where('measured_at', '>=', $since)->whereIn('status', ['low', 'normal', 'high']);
         $agg = (clone $valid)->selectRaw('min(ph_value) as mn, max(ph_value) as mx, avg(ph_value) as av, count(*) as c')->first();
-        // Sample in SQL so live polling does not load a month of two-second reports into PHP.
+        // Sa database na pumipili ng sample points para hindi i-load sa PHP ang lahat ng readings.
         $step = max(1, (int) ceil($agg->c / 300));
         $lastValidId = (clone $valid)->latest('measured_at')->value('id');
         $points = (clone $valid)

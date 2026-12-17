@@ -21,6 +21,6 @@ return new class extends Migration {
 
     public function down(): void
     {
-        // Keep these columns nullable: newer readings legitimately have no legacy ADC fields.
+        // Mananatiling nullable dahil walang legacy ADC fields ang bagong format ng readings.
     }
 };

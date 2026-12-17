@@ -12,6 +12,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 
+// Customer shop flow: products, cart, checkout, order history, at receipts.
 class StorefrontController extends Controller
 {
     public function index(Request $request)
@@ -104,6 +105,7 @@ class StorefrontController extends Controller
             'items.*' => ['required', 'integer', 'distinct'],
         ]);
         $deliveryFee = (float) Setting::get('delivery_fee', 0);
+        // Baka bukas na ang checkout bago binago ng admin ang delivery fee, kaya iche-check ulit ito.
         if (round((float) $data['delivery_fee_quote'], 2) !== round($deliveryFee, 2)) {
             throw ValidationException::withMessages([
                 'pricing_acknowledged' => 'The delivery fee changed. Review the current total and place the order again.',
@@ -122,6 +124,7 @@ class StorefrontController extends Controller
         }
 
         $order = DB::transaction(function () use ($cart, $data, $request, $deliveryFee) {
+            // Iche-check ulit ang stock habang naka-lock ang rows para maiwasan ang sobrang benta.
             $products = Product::whereIn('id', array_keys($cart))->lockForUpdate()->get()->keyBy('id');
             $total = 0;
             foreach ($cart as $id => $quantity) {
@@ -145,6 +148,7 @@ class StorefrontController extends Controller
             foreach ($cart as $id => $quantity) {
                 $product = $products->get($id);
                 $product->decrement('stock', $quantity);
+                // Kinokopya ang detalye ng produkto para hindi magbago ang resibo kapag na-edit ang catalog.
                 $order->items()->create([
                     'product_id' => $product->id,
                     'product_name' => $product->name,
@@ -256,6 +260,7 @@ class StorefrontController extends Controller
         }
 
         $selectedIds = [];
+        // Tinatanggap lang ang mga piniling produkto na nasa cart pa rin ng customer.
         foreach ($requestedItems as $id) {
             if (! is_numeric($id) || (int) $id < 1 || ! array_key_exists((int) $id, $cart)) {
                 throw ValidationException::withMessages([

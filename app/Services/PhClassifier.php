@@ -4,9 +4,10 @@ namespace App\Services;
 
 use App\Support\Setting;
 
+// Iniuuri ang sensor reading bilang low, normal, high, invalid, o sensor error.
 class PhClassifier
 {
-    /** Returns: low | normal | high | invalid | sensor_error. A missing value is NEVER treated as safe. */
+    /** Status na ibinabalik: low, normal, high, invalid, o sensor_error; hindi itinuturing na safe ang walang value. */
     public static function classify(?float $ph, string $sensorStatus = 'ok'): string
     {
         if ($sensorStatus !== 'ok') return 'sensor_error';

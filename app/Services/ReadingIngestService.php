@@ -9,12 +9,13 @@ use Carbon\Carbon;
 
 class ReadingIngestService
 {
-    /** @return array{0: Reading, 1: bool} [reading, wasCreated] */
+    /** @return array{0: Reading, 1: bool} Reading record at flag kung bagong gawa ito. */
     public static function ingest(Device $device, array $d): array
     {
         $sensor = $d['sensor_status'] ?? 'ok';
         $ph = isset($d['ph_value']) && $d['ph_value'] !== '' ? (float) $d['ph_value'] : null;
         $status = PhClassifier::classify($ph, $sensor);
+        // Ginagamit ang oras ng device para hindi madoble ang reading kapag inulit ang upload.
         $measured = !empty($d['measured_at']) ? Carbon::parse($d['measured_at'])->utc() : now()->utc();
 
         $reading = Reading::firstOrCreate(
@@ -29,6 +30,7 @@ class ReadingIngestService
             ]
         );
 
+        // Sine-save pa rin ang lumang readings sa history, pero hindi na sila magbubukas ng alert para sa lumipas na kondisyon.
         if ($reading->wasRecentlyCreated && $measured->gte(now()->subMinutes((int) Setting::get('offline_minutes')))) {
             self::alerts($device, $reading);
         }

@@ -1,9 +1,9 @@
 <?php
 
 /*
- | Role => abilities. '*' means every ability.
- | To change what a role can do, edit this file only. Routes use "can:<ability>" middleware,
- | and Blade uses @can('<ability>'), so there is nothing else to change.
+ | Role => mga puwedeng gawin. Ang '*' ay ibig sabihing lahat ng ability.
+ | Dito lang baguhin ang access ng role; ginagamit ito ng route middleware na can:ability
+ | at ng @can sa Blade views.
  */
 return [
     'roles' => [
@@ -21,6 +21,6 @@ return [
         'driver' => ['driver.access', 'support.chat'],
         'customer' => ['shop.view', 'support.chat'],
     ],
-    // Abilities only the Owner has (documented for clarity; owner has '*'):
+    // Mga ability na hindi ibinibigay sa manager/staff; admin at owner ay may '*' na access:
     // users.manage, settings.manage, devices.manage, reports.sensitive, stock.negative
 ];

@@ -6,6 +6,7 @@ use Closure;
 use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
 
+// Naglalagay ng browser security headers at content policy sa bawat response.
 class SecurityHeaders
 {
     public function handle(Request $request, Closure $next): Response
@@ -15,8 +16,10 @@ class SecurityHeaders
         }
 
         $nonce = base64_encode(random_bytes(16));
+        // Gamit ng views ang nonce na ito para payagan lang ng policy sa ibaba ang tamang inline scripts.
         $request->attributes->set('csp_nonce', $nonce);
         $response = $next($request);
+        // Customer support chat lang ang puwedeng buksan sa loob ng iframe ng app.
         $isSupportChatWidget = $request->routeIs('support-chat.index')
             && $request->boolean('widget')
             && $request->user()?->role === 'customer';

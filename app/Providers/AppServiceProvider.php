@@ -24,7 +24,7 @@ class AppServiceProvider extends ServiceProvider
     {
         Paginator::useBootstrapFive();
 
-        // One reusable authorization system: role => abilities in config/permissions.php
+        // Isang permission map lang ang pinanggagalingan ng access ng bawat role.
         Gate::before(function ($user, $ability) {
             $perms = config("permissions.roles.{$user->role}", []);
             return (in_array('*', $perms, true) || in_array($ability, $perms, true)) ? true : false;
@@ -32,7 +32,7 @@ class AppServiceProvider extends ServiceProvider
 
         RateLimiter::for('device-readings', function (Request $request) {
             $device = $request->attributes->get('device');
-            // Live reports every two seconds plus queued retries and heartbeats.
+            // May live readings kada ilang segundo pati retries at heartbeat, kaya mas mataas ang limit nito.
             return Limit::perMinute(120)->by($device?->id ?: $request->ip());
         });
 
@@ -40,7 +40,7 @@ class AppServiceProvider extends ServiceProvider
         RateLimiter::for('order-placement', fn (Request $request) => Limit::perMinute(5)->by($request->user()?->id ?: $request->ip()));
         RateLimiter::for('account-deletion', fn (Request $request) => Limit::perHour(2)->by($request->user()?->id ?: $request->ip()));
 
-        // @dt($utcDateTime)  -> Philippine local time;  @d($dateColumn) -> plain date
+        // @dt() pang date-time na naka-Philippine time; @d() pang date lang na walang timezone conversion.
         Blade::directive('dt', fn ($e) => "<?php echo e(\\App\\Support\\Fmt::dt($e)); ?>");
         Blade::directive('d', fn ($e) => "<?php echo e(\\App\\Support\\Fmt::d($e)); ?>");
         Blade::directive('qty', fn ($e) => "<?php echo e(\\App\\Support\\Fmt::qty($e)); ?>");

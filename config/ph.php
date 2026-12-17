@@ -1,13 +1,13 @@
 <?php
 
 return [
-    // Water-quality thresholds from the project document
-    'acidic_below'   => 6.5,   // pH < 6.5  -> ACIDIC   (yellow light)
-    'alkaline_above' => 8.5,   // pH > 8.5  -> ALKALINE (red light)
+    // Mga pH threshold na gamit ng project para sa classification at LED status.
+    'acidic_below'   => 6.5,   // Mas mababa sa 6.5 = acidic (dilaw na ilaw).
+    'alkaline_above' => 8.5,   // Mas mataas sa 8.5 = alkaline (pulang ilaw).
 
-    // pH = neutral + ((2.5 - voltage) / 0.18)   (see the firmware flowchart)
+    // Neutral point na ginagamit ng calibration formula sa firmware.
     'neutral'        => 7.0,
 
-    // Optional shared secret. If set, the ESP32 must send header X-Device-Key
+    // Optional shared key; kapag naka-set, dapat ipadala ito ng ESP32 sa X-Device-Key header.
     'device_key'     => env('PH_DEVICE_KEY'),
 ];

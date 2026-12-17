@@ -7,6 +7,7 @@ use App\Support\Csv;
 use App\Support\Fmt;
 use Illuminate\Http\Request;
 
+// Gumagawa at nag-e-export ng reports para sa readings at station operations.
 class ReportController extends Controller
 {
     public function index(Request $request)

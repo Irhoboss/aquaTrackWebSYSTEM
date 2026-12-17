@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\UserNotification;
 use Illuminate\Http\Request;
 
+// Nagbibigay ng unread count at nagmamarka ng sariling notifications bilang nabasa.
 class NotificationController extends Controller
 {
     public function summary(Request $request)

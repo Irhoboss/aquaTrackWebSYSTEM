@@ -4,7 +4,7 @@ use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
 
-// Replaces Laravel's default users migration (same filename on purpose).
+// Kapalit ito ng default users migration ng Laravel; sinadya ang parehong filename.
 return new class extends Migration {
     public function up(): void
     {

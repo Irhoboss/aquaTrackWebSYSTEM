@@ -7,7 +7,7 @@ use Illuminate\Support\Facades\Schema;
 return new class extends Migration
 {
     /**
-     * Run the migrations.
+     * Gumawa ng tables na ginagamit ng database cache at cache locks.
      */
     public function up(): void
     {
@@ -25,7 +25,7 @@ return new class extends Migration
     }
 
     /**
-     * Reverse the migrations.
+     * Alisin ang cache tables kapag ni-rollback ang migration.
      */
     public function down(): void
     {

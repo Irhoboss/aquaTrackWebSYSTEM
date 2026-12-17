@@ -15,6 +15,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 
+// Namamahala sa container records, inspections, maintenance, at replacement history.
 class ContainerController extends Controller
 {
     private function query(Request $request)
@@ -96,7 +97,7 @@ class ContainerController extends Controller
 
     public function update(Request $request, Container $container)
     {
-        $container->update($request->validate($this->rules($container))); // history tables are untouched
+        $container->update($request->validate($this->rules($container))); // Hindi binabago o binubura ang inspection at maintenance history.
         AlertService::syncContainer($container->fresh());
         Audit::log('container.updated', $container, ['status' => $container->status]);
         return redirect()->route('containers.show', $container)->with('success', 'Container updated.');
@@ -145,7 +146,7 @@ class ContainerController extends Controller
         DB::transaction(function () use ($container, $data, $request) {
             ContainerMaintenanceRecord::create($data + ['container_id' => $container->id, 'user_id' => $request->user()->id]);
             if ($data['type'] === 'replacement') {
-                $container->update(['status' => 'retired']); // keeps all history; register the new container separately
+                $container->update(['status' => 'retired']); // Iniingatan ang history; gumawa ng bagong record para sa kapalit na container.
             } elseif (in_array($container->status, ['under_maintenance', 'for_replacement'])) {
                 $container->update(['status' => 'available']);
             }

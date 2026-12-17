@@ -11,7 +11,7 @@ return new class extends Migration {
             $t->id();
             $t->string('author', 24);
             $t->text('body');
-            $t->string('kind', 10)->default('user'); // user | alert
+            $t->string('kind', 10)->default('user'); // User message o system alert.
             $t->timestamps();
         });
     }

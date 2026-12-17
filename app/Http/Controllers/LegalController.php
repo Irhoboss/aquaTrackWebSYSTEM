@@ -107,7 +107,7 @@ class LegalController extends Controller
                 $settings[$key] = Setting::get($key);
             }
         } catch (\Throwable) {
-            // Keep public policy pages readable if station settings cannot be loaded.
+            // Ipakita pa rin ang policy page kahit hindi makuha ang station settings.
         }
 
         return view('legal.show', [

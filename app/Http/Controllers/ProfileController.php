@@ -18,6 +18,7 @@ use Illuminate\Validation\Rule;
 use Illuminate\Validation\Rules\Password;
 use Illuminate\Validation\ValidationException;
 
+// Sariling profile, password, at account preferences ng naka-sign-in na user.
 class ProfileController extends Controller
 {
     public function saveDeliveryAddress(Request $request)
@@ -82,7 +83,7 @@ class ProfileController extends Controller
         ]);
     }
 
-    /** Users may edit only their own basic details. Role and status are NOT accepted here. */
+    /** Sariling basic details lang ang puwedeng i-edit dito; admin lang ang nagbabago ng role at account status. */
     public function update(Request $request)
     {
         $user = $request->user();
