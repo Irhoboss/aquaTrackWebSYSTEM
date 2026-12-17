@@ -2707,6 +2707,7 @@ body {
     }
 }
 
+
 @media print {
     body {
         background: #fff !important;
@@ -9898,4 +9899,36 @@ html[data-theme="dark"] .landing-theme-switch > span { transform: translateX(14p
 @media (max-width: 575.98px) {
     .driver-welcome { align-items: stretch; flex-direction: column; gap: 16px; min-height: 0; padding: 18px; }
     .driver-scan-action { min-width: 0; }
+}
+
+/* Keep the public navigation readable when zoom reduces the available width. */
+.landing-nav-wrap { width: min(1800px, calc(100% - 36px)); }
+.landing-nav { gap: clamp(8px, 1vw, 18px); }
+.landing-links { flex: 0 1 auto; min-width: 0; gap: clamp(8px, 1vw, 16px); }
+.landing-links a { flex: 0 0 auto; white-space: nowrap; }
+.landing-nav-actions, .landing-theme-toggle, .landing-menu-toggle { flex: 0 0 auto; }
+
+@media (min-width: 1201px) and (max-width: 1450px) {
+    .landing-nav-actions .btn { padding-inline: .65rem; }
+    .landing-links a { font-size: .75rem; }
+}
+
+@media (max-width: 1200px) {
+    .landing-nav { justify-content: space-between; gap: 14px; }
+    .landing-links, .landing-nav-actions { display: none; }
+    .landing-menu-toggle { display: inline-grid; width: 42px; height: 42px; flex: 0 0 42px; place-items: center; padding: 0; font-size: 1.2rem; }
+    .landing-mobile-links {
+        position: absolute; top: calc(100% + 8px); right: 0; left: 0; display: grid; gap: 2px; padding: 7px;
+        visibility: hidden; opacity: 0; transform: translateY(-7px); border: 1px solid var(--at-border); border-radius: 18px;
+        background: var(--at-glass-strong); -webkit-backdrop-filter: blur(26px) saturate(170%); backdrop-filter: blur(26px) saturate(170%);
+        box-shadow: var(--at-shadow); transition: .2s ease;
+    }
+    .landing-mobile-links.is-open { visibility: visible; opacity: 1; transform: translateY(0); }
+    .landing-mobile-links a { padding: 12px; border-radius: 12px; overflow-wrap: anywhere; }
+    .landing-mobile-links a:hover { background: var(--at-teal-soft); }
+}
+
+@media (max-width: 760px) {
+    .landing-nav-wrap { width: calc(100% - 20px); }
+    .landing-brand strong { overflow-wrap: anywhere; }
 }
