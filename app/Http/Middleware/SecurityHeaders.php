@@ -29,7 +29,8 @@ class SecurityHeaders
         $response->headers->set('Permissions-Policy', 'camera=(self), microphone=(), geolocation=()');
         $response->headers->set(
             'Content-Security-Policy',
-            "default-src 'self'; img-src 'self' data: blob:; script-src 'self' 'nonce-{$nonce}' https://cdn.jsdelivr.net https://cdnjs.cloudflare.com https://unpkg.com; style-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; font-src 'self' https://cdn.jsdelivr.net data:; connect-src 'self'; worker-src 'self' blob:; form-action 'self' https://accounts.google.com; base-uri 'self'; frame-ancestors ".($isSupportChatWidget ? "'self'" : "'none'")."; object-src 'none'"
+            // Bootstrap CSS at JS source maps ay hinihingi mula sa CDN gamit ang connect-src.
+            "default-src 'self'; img-src 'self' data: blob:; script-src 'self' 'nonce-{$nonce}' https://cdn.jsdelivr.net https://cdnjs.cloudflare.com https://unpkg.com; style-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; font-src 'self' https://cdn.jsdelivr.net data:; connect-src 'self' https://cdn.jsdelivr.net; worker-src 'self' blob:; form-action 'self' https://accounts.google.com; base-uri 'self'; frame-ancestors ".($isSupportChatWidget ? "'self'" : "'none'")."; object-src 'none'"
         );
 
         if (! $request->is('api/*')) {
