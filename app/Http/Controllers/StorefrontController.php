@@ -19,7 +19,6 @@ class StorefrontController extends Controller
     {
         $products = Product::query()
             ->where('is_active', true)
-            ->where('stock', '>', 0)
             ->when($request->filled('q'), function ($query) use ($request) {
                 $term = trim((string) $request->query('q'));
                 $query->where(fn ($q) => $q->where('name', 'like', "%{$term}%")
@@ -64,6 +63,13 @@ class StorefrontController extends Controller
             $customerCart->setQuantity($request->user(), $product, (int) $data['quantity']);
         }
 
+        if ($request->expectsJson()) {
+            return response()->json([
+                'quantity' => (int) $data['quantity'],
+                'stock' => (int) $product->fresh()->stock,
+            ]);
+        }
+
         return back()->with('success', 'Cart quantity updated.');
     }
 
@@ -80,6 +86,17 @@ class StorefrontController extends Controller
     {
         $cart = $this->cartQuantities($request, $customerCart);
         $cart = $this->selectCartItems($cart, $request->query('items'), $request->query('selection') === '1');
+        $orderableIds = Product::query()->whereIn('id', array_keys($cart))
+            ->where('is_active', true)->where('availability_status', 'available')->where('stock', '>', 0)
+            ->pluck('id')->all();
+        $cart = array_intersect_key($cart, array_flip($orderableIds));
+        $selectedProducts = Product::query()->whereIn('id', array_keys($cart))->get()->keyBy('id');
+        foreach ($cart as $id => $quantity) {
+            $product = $selectedProducts->get($id);
+            if (! $product || (int) $quantity > (int) $product->stock) {
+                return redirect()->route('cart.index')->with('warning', 'The selected quantity is higher than current stock. Update your cart and try again.');
+            }
+        }
         [$lines, $subtotal] = $this->cartLines($cart);
         if (! $lines) {
             return redirect()->route('cart.index')->with('warning', 'Select at least one cart item to continue to checkout.');
@@ -129,7 +146,7 @@ class StorefrontController extends Controller
             $total = 0;
             foreach ($cart as $id => $quantity) {
                 $product = $products->get($id);
-                if (! $product || ! $product->is_active || $quantity > $product->stock) {
+                if (! $product || ! $product->canBeOrdered() || $quantity > $product->stock) {
                     throw ValidationException::withMessages(['cart' => 'Stock changed while you were checking out. Review your cart and try again.']);
                 }
                 $total += (float) $product->price * (int) $quantity;
@@ -284,13 +301,11 @@ class StorefrontController extends Controller
             if (! $product) {
                 continue;
             }
-            $quantity = min((int) $quantity, (int) $product->stock);
-            if ($quantity < 1) {
-                continue;
-            }
-            $subtotal = (float) $product->price * $quantity;
+            $canOrder = $product->canBeOrdered();
+            $quantity = $canOrder ? min((int) $quantity, (int) $product->stock) : (int) $quantity;
+            $subtotal = $canOrder ? (float) $product->price * $quantity : 0;
             $total += $subtotal;
-            $lines[] = ['product' => $product, 'quantity' => $quantity, 'subtotal' => $subtotal];
+            $lines[] = ['product' => $product, 'quantity' => $quantity, 'subtotal' => $subtotal, 'can_order' => $canOrder];
         }
 
         return [$lines, $total];

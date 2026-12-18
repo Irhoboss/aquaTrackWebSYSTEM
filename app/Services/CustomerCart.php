@@ -25,7 +25,7 @@ class CustomerCart
         return DB::transaction(function () use ($user, $product, $quantity): int {
             // Sabay nilolock ang stock at cart row para hindi lumampas sa available na stock ang dalawang request.
             $product = Product::query()->lockForUpdate()->findOrFail($product->id);
-            abort_unless($product->is_active, 404);
+            abort_unless($product->canBeOrdered(), 404);
 
             $item = CartItem::query()
                 ->where('user_id', $user->id)
@@ -58,7 +58,7 @@ class CustomerCart
     {
         DB::transaction(function () use ($user, $product, $quantity): void {
             $product = Product::query()->lockForUpdate()->findOrFail($product->id);
-            abort_unless($product->is_active, 404);
+            abort_unless($product->canBeOrdered(), 404);
 
             if ($quantity > $product->stock) {
                 throw ValidationException::withMessages([
@@ -113,6 +113,7 @@ class CustomerCart
                 // Baka luma na ang guest cart, kaya nililimitahan sa kasalukuyang stock ang ililipat sa account.
                 $product = Product::query()
                     ->where('is_active', true)
+                    ->where('availability_status', 'available')
                     ->lockForUpdate()
                     ->find($productId);
                 if (! $product || $product->stock < 1) {

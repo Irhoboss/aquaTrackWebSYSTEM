@@ -70,6 +70,7 @@ class SupportChatController extends Controller
             'sender_id' => $request->user()->id,
             'body' => trim($data['body']),
             'is_staff_reply' => $request->user()->role !== 'customer',
+            'is_direct' => $isDirectChat,
         ]);
 
         if ($isDirectChat) {
@@ -98,6 +99,7 @@ class SupportChatController extends Controller
         $query = User::query()->where('is_active', true);
         if (in_array($user->role, ['driver', 'staff', 'manager'], true)) {
             $customerIds = SupportMessage::query()
+                ->where('is_direct', true)
                 ->where(fn ($messages) => $messages->where('user_id', $user->id)->orWhere('sender_id', $user->id))
                 ->get(['user_id', 'sender_id'])
                 ->flatMap(fn (SupportMessage $message) => [$message->user_id, $message->sender_id])
@@ -123,11 +125,11 @@ class SupportChatController extends Controller
     {
         $query = SupportMessage::with('sender:id,name,role');
         if ($direct) {
-            $query->where(fn ($messages) => $messages
+            $query->where('is_direct', true)->where(fn ($messages) => $messages
                 ->where(fn ($pair) => $pair->where('user_id', $user->id)->where('sender_id', $contact->id))
                 ->orWhere(fn ($pair) => $pair->where('user_id', $contact->id)->where('sender_id', $user->id)));
         } else {
-            $query->where('user_id', $contact->id);
+            $query->where('is_direct', false)->where('user_id', $contact->id);
         }
 
         return $query->where('id', '>', $after)->orderByDesc('id')->limit(100)->get()->reverse()->values();

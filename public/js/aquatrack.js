@@ -482,10 +482,6 @@
         let knownVersion = null;
         let checking = false;
         let pendingRefresh = false;
-        let editingForm = false;
-        document.addEventListener('input', event => { if (event.target.closest('form')) editingForm = true; }, true);
-        document.addEventListener('change', event => { if (event.target.closest('form')) editingForm = true; }, true);
-
         const showRefreshNotice = () => {
             if (document.getElementById('liveRefreshNotice')) return;
             const notice = document.createElement('button');
@@ -512,9 +508,7 @@
                     knownVersion = data.version;
                     pendingRefresh = true;
                 }
-                if (!pendingRefresh) return;
-                if (editingForm) showRefreshNotice();
-                else window.location.reload();
+                if (pendingRefresh) showRefreshNotice();
             } catch { /* Susubukan ulit sa susunod na poll. */ }
             finally { checking = false; }
         };

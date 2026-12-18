@@ -33,6 +33,7 @@
     ]];
   } else {
     $groups['Operations'][] = ['operations.orders.index', 'bi-receipt', 'Orders', 'orders.manage', 'operations.orders.*'];
+    $groups['Operations'][] = ['products.index', 'bi-shop-window', 'Shop products', 'products.manage', 'products.*'];
   }
 @endphp
 <div class="at-sidebar-head">

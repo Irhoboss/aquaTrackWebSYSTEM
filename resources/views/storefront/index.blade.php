@@ -13,8 +13,14 @@
   @forelse($products as $product)
     <article class="store-product at-card aq-tilt-card" data-tilt-card>
       <div class="store-art">@if($product->image_path)<img src="{{ asset($product->image_path) }}" alt="{{ $product->name }}">@else<i class="bi bi-droplet-half"></i>@endif</div>
-      <div class="store-product-copy"><span class="store-kicker">{{ $product->unit }}</span><h3>{{ $product->name }}</h3><p>{{ $product->description ?: 'Fresh refill from AquaTrack.' }}</p><div class="store-product-foot"><strong>₱{{ number_format($product->price, 2) }} <small>/ {{ $product->unit }}</small></strong><span class="stock-live"><i></i>{{ $product->stock }} available</span></div>
-        <form class="store-add-form" method="post" action="{{ route('cart.add', $product) }}">@csrf<label class="visually-hidden" for="qty-{{ $product->id }}">Quantity</label><input id="qty-{{ $product->id }}" class="form-control" type="number" name="quantity" min="1" max="{{ min($product->stock, 99) }}" value="1" aria-label="Quantity for {{ $product->name }}"><button class="btn btn-primary" type="submit" aria-label="Add {{ $product->name }} to cart" title="Add to cart"><i class="bi bi-cart3" aria-hidden="true"></i></button></form>
+      <div class="store-product-copy">
+        <span class="store-kicker">{{ $product->unit }}</span><h3>{{ $product->name }}</h3><p>{{ $product->description ?: 'Fresh refill from AquaTrack.' }}</p>
+        <div class="store-product-foot"><strong>₱{{ number_format($product->price, 2) }} <small>/ {{ $product->unit }}</small></strong><span class="stock-live is-{{ $product->shop_availability }}"><i></i>{{ $product->canBeOrdered() ? $product->stock.' in stock' : $product->shop_availability_label }}</span></div>
+        @if($product->canBeOrdered())
+          <form class="store-add-form" method="post" action="{{ route('cart.add', $product) }}">@csrf<label class="visually-hidden" for="qty-{{ $product->id }}">Quantity</label><input id="qty-{{ $product->id }}" class="form-control" type="number" name="quantity" min="1" max="{{ min($product->stock, 99) }}" value="1" aria-label="Quantity for {{ $product->name }}"><button class="btn btn-primary" type="submit" aria-label="Add {{ $product->name }} to cart" title="Add to cart"><i class="bi bi-cart3" aria-hidden="true"></i></button></form>
+        @else
+          <button class="btn btn-soft w-100" type="button" disabled>{{ $product->shop_availability_label }}</button>
+        @endif
       </div>
     </article>
   @empty

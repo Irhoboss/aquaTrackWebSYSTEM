@@ -16,7 +16,7 @@ class BumpLiveVersion
 
         // Kapag successful ang pagbabago, ina-update ang marker na binabantayan ng mga bukas na page.
         if (in_array($request->method(), ['POST', 'PUT', 'PATCH', 'DELETE'], true)
-            && ! $request->is('api/v1/heartbeat')
+            && ! $request->is('api/*')
             && $response->getStatusCode() >= 200
             && $response->getStatusCode() < 400) {
             try {

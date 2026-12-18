@@ -44,7 +44,8 @@ class User extends Authenticatable
     public function getAvatarUrlAttribute(): ?string
     {
         if ($this->avatar && Storage::disk('public')->exists($this->avatar)) {
-            return Storage::disk('public')->url($this->avatar);
+            // Direct serving via Laravel works on hosting plans that don't support storage symlinks.
+            return route('profile.avatar', ['filename' => basename($this->avatar)]);
         }
         return null;
     }

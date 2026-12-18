@@ -17,6 +17,7 @@ return [
         'staff' => [
             'dashboard.view', 'alerts.view', 'attendance.view',
             'containers.view', 'inspections.record', 'support.chat', 'orders.manage', 'orders.assign_driver',
+            'products.manage',
         ],
         'driver' => ['driver.access', 'support.chat'],
         'customer' => ['shop.view', 'support.chat'],

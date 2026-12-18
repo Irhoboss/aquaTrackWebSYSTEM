@@ -48,7 +48,7 @@
   @else
     <main class="auth-wrap" id="main-content" tabindex="-1">
       <button class="btn btn-soft theme-toggle auth-theme-toggle" type="button" data-theme-toggle aria-label="Switch to dark mode" title="Switch color theme"><i class="bi bi-moon-stars-fill"></i></button>
-      <div class="at-card auth-card">
+      <div class="at-card auth-card{{ request()->routeIs('legal.*') ? ' legal-page-card' : '' }}" @if(request()->routeIs('legal.*')) style="width:min(100%, 1080px);max-width:1080px;padding:clamp(1.25rem, 3vw, 2.75rem)" @endif>
         <div class="auth-hero">
           @if(!empty($brand['logo']))<img src="{{ $brand['logo'] }}" alt="" style="width:84px;height:84px;object-fit:contain" class="mb-3">@else<div class="at-drop"><i class="bi bi-droplet-fill"></i></div>@endif
           <h2 class="h3 mb-1">@yield('heading')</h2>

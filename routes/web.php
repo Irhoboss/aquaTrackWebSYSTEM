@@ -13,6 +13,7 @@ use App\Http\Controllers\MonitoringController;
 use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\OrderManagementController;
 use App\Http\Controllers\ProfileController;
+use App\Http\Controllers\ProductController;
 use App\Http\Controllers\ReportController;
 use App\Http\Controllers\SettingController;
 use App\Http\Controllers\StorefrontController;
@@ -23,6 +24,7 @@ use App\Models\Reading;
 use App\Support\Setting;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Route;
+use Illuminate\Support\Facades\Storage;
 
 Route::get('/privacy-policy', [LegalController::class, 'privacy'])->name('legal.privacy');
 Route::get('/terms-of-service', [LegalController::class, 'terms'])->name('legal.terms');
@@ -30,6 +32,18 @@ Route::get('/refund-policy', [LegalController::class, 'refunds'])->name('legal.r
 Route::get('/cookie-policy', [LegalController::class, 'cookies'])->name('legal.cookies');
 Route::get('/contact', fn () => redirect()->to(route('home').'#contact'))->name('contact');
 Route::get('/live/version', [LiveRefreshController::class, 'systemVersion'])->name('system.live.version');
+
+// I-serve ang profile photos mula sa Laravel storage kahit walang public/storage symlink sa hosting.
+Route::get('/profile-photo/{filename}', function (string $filename) {
+    abort_unless(preg_match('/^[A-Za-z0-9_-]+\.(jpg|jpeg|png|webp)$/i', $filename), 404);
+
+    $path = 'avatars/'.$filename;
+    abort_unless(Storage::disk('public')->exists($path), 404);
+
+    return Storage::disk('public')->response($path, null, [
+        'Cache-Control' => 'private, max-age=3600',
+    ]);
+})->middleware(['auth', 'active'])->name('profile.avatar');
 
 Route::get('/', function () {
     // Kapag naka-sign in, ibalik sila sa workspace ng role nila kahit bumalik sa home gamit ang browser history.
@@ -50,7 +64,6 @@ Route::get('/', function () {
 
     $products = Product::query()
         ->where('is_active', true)
-        ->where('stock', '>', 0)
         ->orderBy('name')
         ->take(4)
         ->get();
@@ -93,6 +106,13 @@ Route::middleware(['auth', 'active'])->group(function () {
         ->whereIn('section', ['orders', 'alerts', 'containers'])
         ->name('live.version');
     Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
+    Route::middleware('can:products.manage')->prefix('products/manage')->name('products.')->group(function () {
+        Route::get('/', [ProductController::class, 'index'])->name('index');
+        Route::get('/create', [ProductController::class, 'create'])->name('create');
+        Route::post('/', [ProductController::class, 'store'])->name('store');
+        Route::get('/{product}/edit', [ProductController::class, 'edit'])->name('edit');
+        Route::put('/{product}', [ProductController::class, 'update'])->name('update');
+    });
     Route::get('/shop', [StorefrontController::class, 'index'])->middleware('can:shop.view')->name('store.index');
     Route::middleware('can:shop.view')->group(function () {
         Route::get('/cart', [StorefrontController::class, 'cart'])->name('cart.index');

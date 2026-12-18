@@ -15,6 +15,7 @@
 </div>
 <div class="d-flex flex-wrap gap-2 mb-3">
   @can('containers.manage')<a class="btn btn-primary" href="{{ route('containers.create') }}"><i class="bi bi-plus-lg me-1"></i>Register container</a>@endcan
+  @can('products.manage')<a class="btn btn-soft" href="{{ route('products.index') }}"><i class="bi bi-shop-window me-1"></i>Manage buyer products</a>@endcan
   <a class="btn btn-soft" href="{{ route('containers.export', request()->query()) }}"><i class="bi bi-download me-1"></i>CSV</a>
   <a class="btn btn-soft" target="_blank" href="{{ route('reports.index', ['type' => 'container_inspections', 'print' => 1]) }}"><i class="bi bi-printer me-1"></i>Inspection report</a>
 </div>
